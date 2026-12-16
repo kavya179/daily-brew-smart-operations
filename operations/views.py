@@ -21,6 +21,8 @@ from .models import Order, Ticket
 from .services import (
     enrich_tickets_with_context,
     get_dashboard_metrics,
+    get_product_catalog_with_stats,
+    get_sales_and_order_analytics,
     normalize_phone_candidates,
     search_orders,
 )
@@ -28,8 +30,9 @@ from .services import (
 
 @require_GET
 def dashboard_view(request):
-    """Render the unified Overview dashboard with live SQLite metrics and module launchpads."""
+    """Render the unified Coffeehouse Dashboard with live SQLite KPIs and sales charts."""
     metrics = get_dashboard_metrics()
+    analytics = get_sales_and_order_analytics()
     recent_orders = Order.objects.order_by('-created_at', '-id')[:5]
     open_tickets_qs = Ticket.objects.filter(status=Ticket.STATUS_OPEN).order_by('-created_at', '-id')[:5]
     recent_open_tickets = enrich_tickets_with_context(open_tickets_qs)
@@ -44,6 +47,7 @@ def dashboard_view(request):
         'operations/dashboard.html',
         {
             'metrics': metrics,
+            'analytics': analytics,
             'recent_orders': recent_orders,
             'recent_open_tickets': recent_open_tickets,
             'gemini_configured': is_gemini_configured(),
@@ -51,6 +55,44 @@ def dashboard_view(request):
             'kb_count': kb_count,
             'chat_count': chat_count,
             'eval_exists': eval_exists,
+        },
+    )
+
+
+@require_GET
+def products_view(request):
+    """Display Daily Brew products grounded in /kb catalog with live SQLite order stats."""
+    query = (request.GET.get('q') or '').strip()
+    category = (request.GET.get('category') or '').strip()
+    products = get_product_catalog_with_stats(query=query, category=category)
+    return render(
+        request,
+        'operations/products.html',
+        {
+            'products': products,
+            'query': query,
+            'category': category,
+            'categories': ['Cold Brew', 'Roasted & Instant'],
+        },
+    )
+
+
+@require_GET
+def settings_view(request):
+    """Display live workspace configuration, Gemini status, and SQLite health summary."""
+    _, gemini_model = get_gemini_config()
+    metrics = get_dashboard_metrics()
+    return render(
+        request,
+        'operations/settings.html',
+        {
+            'gemini_configured': is_gemini_configured(),
+            'gemini_model': gemini_model,
+            'debug_mode': settings.DEBUG,
+            'kb_count': len(load_kb_entries()),
+            'chat_count': ChatMessage.objects.count(),
+            'metrics': metrics,
+            'eval_exists': (Path(settings.BASE_DIR) / 'eval' / 'results.json').exists(),
         },
     )
 

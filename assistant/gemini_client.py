@@ -87,6 +87,10 @@ def call_gemini(
     start_time = time.perf_counter()
     try:
         response = requests.post(url, headers=headers, json=payload, timeout=timeout)
+        # Retry once on transient rate-limit / high-demand spikes
+        if response.status_code in (429, 503):
+            time.sleep(1.5)
+            response = requests.post(url, headers=headers, json=payload, timeout=timeout)
         latency_ms = round((time.perf_counter() - start_time) * 1000, 2)
     except requests.RequestException as exc:
         latency_ms = round((time.perf_counter() - start_time) * 1000, 2)

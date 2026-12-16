@@ -118,3 +118,49 @@ def build_off_topic_reply() -> str:
         "I am unable to help with unrelated topics such as sports, IPL, or general trivia. "
         "Feel free to ask me anything about Daily Brew coffee or your order!"
     )
+
+
+GREETING_PHRASES = {
+    'hi', 'hii', 'hello', 'helo', 'hey', 'hey there', 'hi there', 'hello there',
+    'hi brew buddy', 'hello brew buddy', 'hey brew buddy', 'good morning',
+    'good afternoon', 'good evening', 'namaste', 'namaskar', 'how are you',
+    'kaise ho', 'kya haal hai',
+}
+
+THANKS_PHRASES = {
+    'thanks', 'thank you', 'thankyou', 'thx', 'ok thanks', 'okay thanks',
+    'shukriya', 'dhanyawad', 'bahut shukriya', 'got it thanks',
+}
+
+
+def detect_greeting_or_thanks(query: str) -> str | None:
+    """
+    Detect standalone greetings or thank-you messages (English or Hinglish)
+    without intercepting actual product/order questions that start with 'Hi'.
+    """
+    cleaned = re.sub(r'[!.,?]+', '', (query or '').strip().lower())
+    cleaned = re.sub(r'\s+', ' ', cleaned)
+    if cleaned in GREETING_PHRASES:
+        return 'greeting'
+    if cleaned in THANKS_PHRASES:
+        return 'thanks'
+    return None
+
+
+def build_greeting_reply() -> str:
+    """Warm greeting explaining what Brew Buddy can help with."""
+    return (
+        "Hello! Welcome to Daily Brew—I'm Brew Buddy. "
+        "I can help you with cold brew recipes, coffee storage tips, caffeine info, offers, "
+        "or checking your order status.\n\n"
+        "What would you like help with today? (To check an order, just share your Order ID like "
+        "DB-10001 or your 10-digit phone number.)"
+    )
+
+
+def build_thanks_reply() -> str:
+    """Polite closing response with an open offer for further help."""
+    return (
+        "You're very welcome! Enjoy your Daily Brew coffee. "
+        "Let me know anytime if you need brewing tips, product details, or an order update."
+    )

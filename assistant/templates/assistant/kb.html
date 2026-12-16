@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Knowledge Base – Brew Buddy Daily Brew{% endblock %}
+{% block breadcrumb %}Knowledge Base{% endblock %}
+{% block page_title %}Knowledge Base Explorer{% endblock %}
+
+{% block content %}
+<!-- Search & Category Filter -->
+<div class="db-card p-3 mb-4">
+    <form method="get" action="{% url 'assistant:kb' %}" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label for="kbSearchInput" class="form-label small fw-semibold mb-1">Search Knowledge Base</label>
+            <input
+                id="kbSearchInput"
+                type="text"
+                name="q"
+                value="{{ query }}"
+                class="form-control"
+                placeholder="Search keywords, recipes, caffeine, pregnancy, shipping..."
+            >
+        </div>
+        <div class="col-md-4">
+            <label for="kbCategorySelect" class="form-label small fw-semibold mb-1">Category</label>
+            <select id="kbCategorySelect" name="category" class="form-select">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat|title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-caramel flex-grow-1">Search KB</button>
+            {% if query or category %}
+                <a href="{% url 'assistant:kb' %}" class="btn btn-outline-espresso">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <span class="badge-coffee">Showing {{ entries|length }} of {{ total_entries }} JSON documents in /kb</span>
+    <a href="{% url 'assistant:chat' %}" class="btn btn-outline-espresso btn-sm">Test in Ask Brew Buddy</a>
+</div>
+
+{% if entries %}
+    <div class="row g-3">
+        {% for doc in entries %}
+            <div class="col-md-6">
+                <div class="db-card db-card-hover p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <span class="badge-sage">{{ doc.category|title }}</span>
+                            <code class="small text-muted">{{ doc.id }}.json</code>
+                        </div>
+                        <h2 class="h5 fw-bold mb-2">{{ doc.title }}</h2>
+                        <p class="small text-body-secondary mb-3">{{ doc.content }}</p>
+                    </div>
+                    <div class="border-top pt-2 d-flex flex-wrap gap-1">
+                        {% for kw in doc.keywords|slice:":7" %}
+                            <span class="badge bg-light text-dark border small">{{ kw }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="db-card text-center py-5 px-3">
+        <h2 class="h5 fw-bold">No matching knowledge-base entries</h2>
+        <p class="text-muted mb-3">Try clearing your search or choosing another category.</p>
+        <a href="{% url 'assistant:kb' %}" class="btn btn-caramel btn-sm">View All {{ total_entries }} Entries</a>
+    </div>
+{% endif %}
+{% endblock %}

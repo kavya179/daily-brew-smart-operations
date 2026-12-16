@@ -8,6 +8,8 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
 
+from operations.services import get_dashboard_metrics, get_sales_and_order_analytics
+
 from .baseline import run_baseline
 from .gemini_client import get_gemini_config, is_gemini_configured
 from .improved import run_improved
@@ -135,10 +137,47 @@ def clear_chat_api_view(request):
 
 
 @require_GET
+def kb_view(request):
+    """Display organized /kb knowledge-base entries with search and category filtering."""
+    query = (request.GET.get('q') or '').strip()
+    category = (request.GET.get('category') or '').strip()
+    all_entries = load_kb_entries()
+    categories = sorted({entry.get('category', 'general') for entry in all_entries})
+
+    filtered = []
+    q_lower = query.lower()
+    for entry in all_entries:
+        if category and entry.get('category') != category:
+            continue
+        if q_lower:
+            haystack = ' '.join([
+                entry.get('id', ''),
+                entry.get('title', ''),
+                entry.get('content', ''),
+                ' '.join(entry.get('keywords', [])),
+            ]).lower()
+            if q_lower not in haystack:
+                continue
+        filtered.append(entry)
+
+    return render(
+        request,
+        'assistant/kb.html',
+        {
+            'entries': filtered,
+            'total_entries': len(all_entries),
+            'categories': categories,
+            'query': query,
+            'category': category,
+        },
+    )
+
+
+@require_GET
 def eval_results_view(request):
     """
-    Display saved Part B evaluation results from eval/results.json.
-    Shows honest empty state if the evaluation runner has not been executed yet.
+    Display saved Part B evaluation results from eval/results.json alongside
+    live SQLite sales & order analytics.
     """
     results_path = Path(settings.BASE_DIR) / 'eval' / 'results.json'
     eval_data = None
@@ -167,5 +206,7 @@ def eval_results_view(request):
             'paired_rows': paired_rows,
             'eval_error': eval_error,
             'results_exists': results_path.exists(),
+            'metrics': get_dashboard_metrics(),
+            'analytics': get_sales_and_order_analytics(),
         },
     )

@@ -1,22 +1,87 @@
 {% extends 'base.html' %}
 
-{% block title %}Evaluation Results – Daily Brew{% endblock %}
-{% block page_title %}Brew Buddy Evaluation Results{% endblock %}
-{% block page_subtitle %}Baseline (Full KB) vs Improved (Top 2–3 KB + Safety) benchmark from eval/results.json{% endblock %}
+{% block title %}Analytics &amp; Evaluation – Brew Buddy Daily Brew{% endblock %}
+{% block breadcrumb %}Analytics{% endblock %}
+{% block page_title %}Sales &amp; AI Evaluation Analytics{% endblock %}
 
 {% block content %}
-{% if eval_error %}
-    <div class="alert alert-danger mb-4" role="alert">
-        <i class="bi bi-exclamation-octagon me-2"></i>{{ eval_error }}
+<!-- Real SQLite Order & Revenue Breakdown -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="db-card p-3 h-100">
+            <div class="text-muted small fw-semibold">Total SQLite Revenue</div>
+            <div class="fs-3 fw-bold mt-1">&#8377;{{ analytics.total_revenue|floatformat:0 }}</div>
+            <div class="small text-muted">Across {{ metrics.total_orders }} orders</div>
+        </div>
     </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="db-card p-3 h-100">
+            <div class="text-muted small fw-semibold">Average Order Value</div>
+            <div class="fs-3 fw-bold mt-1">&#8377;{{ analytics.avg_order_value|floatformat:2 }}</div>
+            <div class="small text-muted">Calculated directly from SQLite</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="db-card p-3 h-100">
+            <div class="text-muted small fw-semibold">Delivered Orders</div>
+            <div class="fs-3 fw-bold mt-1" style="color: var(--db-sage);">{{ metrics.delivered_count }}</div>
+            <div class="small text-muted">Shipped: {{ metrics.shipped_count }} &middot; Packed: {{ metrics.packed_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="db-card p-3 h-100">
+            <div class="text-muted small fw-semibold">Delayed / Open Tickets</div>
+            <div class="fs-3 fw-bold text-danger mt-1">{{ metrics.delayed_shipments }} / {{ metrics.open_tickets }}</div>
+            <div class="small text-muted">Delayed &gt;7d / Open support tickets</div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Products by Real SQLite Revenue -->
+<div class="db-card mb-4">
+    <div class="db-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="d-flex align-items-center gap-2">
+            <i data-lucide="trending-up" class="lucide-sm"></i>Top Products by Real SQLite Sales
+        </span>
+        <a href="{% url 'operations:products' %}" class="btn btn-outline-espresso btn-sm text-nowrap flex-shrink-0">Products Catalog</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table db-table table-hover">
+            <thead>
+                <tr>
+                    <th>Product Line Item</th>
+                    <th>Orders</th>
+                    <th>Revenue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in analytics.product_rows %}
+                    <tr>
+                        <td class="fw-semibold">{{ row.product_summary }}</td>
+                        <td>{{ row.order_count }}</td>
+                        <td class="fw-bold">&#8377;{{ row.revenue|floatformat:2 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="3" class="text-center text-muted py-3">No order rows in SQLite yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Part B: AI Evaluation Results from eval/results.json -->
+<h2 class="h4 fw-bold mb-3">Brew Buddy Evaluation Results</h2>
+
+{% if eval_error %}
+    <div class="alert alert-danger mb-4" role="alert">{{ eval_error }}</div>
 {% endif %}
 
 {% if eval_data %}
     {% with summary=eval_data.summary base=eval_data.summary.baseline_summary imp=eval_data.summary.improved_summary %}
-        <!-- Run Context Banner -->
         <div class="alert {% if summary.gemini_api_configured %}alert-success{% else %}alert-warning{% endif %} d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" role="status">
             <div>
-                <i class="bi bi-info-circle-fill me-2"></i>
                 <strong>Run Mode:</strong>
                 {% if summary.gemini_api_configured %}
                     Live Gemini API (<code>{{ summary.configured_model }}</code>)
@@ -24,18 +89,16 @@
                     Deterministic Local Fallback (<code>GEMINI_API_KEY</code> not set during run &ndash; token counts labeled as <strong>estimated</strong>)
                 {% endif %}
             </div>
-            <a href="{% url 'assistant:chat' %}" class="btn btn-outline-espresso btn-sm">
-                <i class="bi bi-chat-dots me-1"></i>Test Live in Brew Buddy AI
-            </a>
+            <a href="{% url 'assistant:chat' %}" class="btn btn-outline-espresso btn-sm">Test Live in Ask Brew Buddy</a>
         </div>
 
         <!-- Summary Comparison Cards -->
         <div class="row g-3 mb-4">
             <div class="col-md-6">
-                <div class="db-card p-3 h-100">
+                <div class="db-card p-3 p-md-4 h-100">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h2 class="h6 fw-bold mb-0">Baseline (Full 16-Doc KB)</h2>
-                        <span class="badge bg-secondary-subtle text-dark border">{{ base.questions_evaluated }} Questions</span>
+                        <h3 class="h6 fw-bold mb-0">Baseline (Full 16-Doc KB)</h3>
+                        <span class="badge-coffee">{{ base.questions_evaluated }} Questions</span>
                     </div>
                     <div class="row g-2 small">
                         <div class="col-6">
@@ -54,7 +117,7 @@
                             <div class="text-muted">Rubric Checks Passed</div>
                             <div class="fw-semibold">{{ base.rubric_all_checks_passed }}</div>
                         </div>
-                        <div class="col-12 pt-1 border-top">
+                        <div class="col-12 pt-2 border-top">
                             <span class="text-muted">Actual Token Runs:</span>
                             <strong>{{ base.actual_token_runs }}/{{ base.questions_evaluated }}</strong>
                             &middot;
@@ -72,15 +135,15 @@
             </div>
 
             <div class="col-md-6">
-                <div class="db-card p-3 h-100" style="border-color: var(--db-caramel);">
+                <div class="db-card p-3 p-md-4 h-100" style="border-color: var(--db-caramel);">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h2 class="h6 fw-bold mb-0">Improved (Top 2–3 KB + Safety)</h2>
-                        <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">{{ imp.questions_evaluated }} Questions</span>
+                        <h3 class="h6 fw-bold mb-0">Improved (Top 1&ndash;3 KB + Safety)</h3>
+                        <span class="badge-sage">{{ imp.questions_evaluated }} Questions</span>
                     </div>
                     <div class="row g-2 small">
                         <div class="col-6">
                             <div class="text-muted">Avg Input Tokens</div>
-                            <div class="fs-5 fw-bold text-success">{{ imp.avg_input_tokens }}</div>
+                            <div class="fs-5 fw-bold" style="color: var(--db-sage);">{{ imp.avg_input_tokens }}</div>
                         </div>
                         <div class="col-6">
                             <div class="text-muted">Avg Output Tokens</div>
@@ -92,9 +155,9 @@
                         </div>
                         <div class="col-6">
                             <div class="text-muted">Rubric Checks Passed</div>
-                            <div class="fw-semibold text-success">{{ imp.rubric_all_checks_passed }}</div>
+                            <div class="fw-semibold" style="color: var(--db-sage);">{{ imp.rubric_all_checks_passed }}</div>
                         </div>
-                        <div class="col-12 pt-1 border-top">
+                        <div class="col-12 pt-2 border-top">
                             <span class="text-muted">Actual Token Runs:</span>
                             <strong>{{ imp.actual_token_runs }}/{{ imp.questions_evaluated }}</strong>
                             &middot;
@@ -115,7 +178,9 @@
         <!-- Per-Question Results Table -->
         <div class="db-card">
             <div class="db-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span><i class="bi bi-bar-chart-line-fill me-2 text-warning"></i>Question-by-Question Comparison</span>
+                <span class="d-flex align-items-center gap-2">
+                    <i data-lucide="bar-chart-3" class="lucide-sm"></i>Question-by-Question Comparison
+                </span>
                 <span class="small text-muted">Source: <code>eval/results.json</code></span>
             </div>
             <div class="table-responsive">
@@ -125,7 +190,7 @@
                             <th>#</th>
                             <th>Question</th>
                             <th>Baseline (Full KB)</th>
-                            <th>Improved (Top 2–3 KB + Safety)</th>
+                            <th>Improved (Top 1&ndash;3 KB + Safety)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -180,12 +245,11 @@
     {% endwith %}
 {% else %}
     <div class="db-card text-center py-5 px-3">
-        <i class="bi bi-clipboard-data fs-1 text-muted d-block mb-2"></i>
-        <h2 class="h5 fw-bold">No Evaluation Results Generated Yet</h2>
+        <h3 class="h5 fw-bold">No Evaluation Results Generated Yet</h3>
         <p class="text-muted mb-3">
             Run <code>python eval/run_eval.py</code> in your terminal to evaluate all 15 questions and populate <code>eval/results.json</code>.
         </p>
-        <a href="{% url 'assistant:chat' %}" class="btn btn-caramel btn-sm">Open Brew Buddy AI</a>
+        <a href="{% url 'assistant:chat' %}" class="btn btn-caramel btn-sm">Open Ask Brew Buddy</a>
     </div>
 {% endif %}
 {% endblock %}

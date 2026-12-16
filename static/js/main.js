@@ -1,6 +1,10 @@
-// Shared UI helpers for Daily Brew – Smart Operations Platform
+// Shared UI helpers for Brew Buddy – Daily Brew Smart Operations
 
 document.addEventListener('DOMContentLoaded', () => {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+    }
+
     const sidebar = document.getElementById('appSidebar');
     const backdrop = document.getElementById('sidebarBackdrop');
     const toggleBtn = document.getElementById('sidebarToggleBtn');

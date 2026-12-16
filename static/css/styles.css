@@ -1,30 +1,73 @@
-/* Daily Brew – Smart Operations Platform
- * Coffee-inspired SaaS palette: Warm Cream, Dark Espresso Brown, Muted Caramel Orange
+/* Brew Buddy – Daily Brew Coffeehouse SaaS Theme
+ * Palette:
+ *   Espresso Brown: #30231D
+ *   Warm Cream:     #F5EFE6
+ *   Sage Green:     #75866A
+ *   Caramel:        #C58B55
+ *   White:          #FFFFFF
  */
 
 :root {
-    --db-cream: #FAF6F0;
-    --db-latte: #F2E9DC;
+    --db-espresso: #30231D;
+    --db-espresso-deep: #241A15;
+    --db-espresso-soft: #43322A;
+    --db-cream: #F5EFE6;
+    --db-cream-dark: #EAE0D2;
+    --db-sage: #75866A;
+    --db-sage-soft: #EEF2EA;
+    --db-caramel: #C58B55;
+    --db-caramel-hover: #AF7742;
+    --db-caramel-soft: #F9EFE4;
     --db-surface: #FFFFFF;
-    --db-border: #E5DACB;
+    --db-border: #E5DBCD;
+    --db-text-muted: #6C5E55;
 
-    --db-espresso: #2B1A12;
-    --db-roast: #3D261A;
-    --db-mocha: #6D584B;
-
-    --db-caramel: #D97736;
-    --db-caramel-hover: #BF6326;
-    --db-caramel-soft: #FCEEE3;
-
-    --db-sidebar-width: 260px;
-    --db-topbar-height: 68px;
+    --db-sidebar-width: 264px;
+    --db-topbar-height: 74px;
 }
 
 body {
     background-color: var(--db-cream);
     color: var(--db-espresso);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    line-height: 1.5;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.55;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-serif {
+    font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+}
+
+.min-w-0 {
+    min-width: 0 !important;
+}
+
+.form-select {
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+select.form-select::picker-icon {
+    display: none;
+}
+
+/* Lucide icon sizing */
+.lucide {
+    width: 17px;
+    height: 17px;
+    stroke-width: 1.9;
+    flex-shrink: 0;
+}
+
+.lucide-sm {
+    width: 15px;
+    height: 15px;
+}
+
+.lucide-lg {
+    width: 21px;
+    height: 21px;
 }
 
 /* Layout Shell */
@@ -32,91 +75,99 @@ body {
     min-height: 100vh;
 }
 
+/* Dark Espresso Sidebar */
 .app-sidebar {
     width: var(--db-sidebar-width);
     flex-shrink: 0;
     background-color: var(--db-espresso);
-    color: #F7EFE6;
+    color: #F5EFE6;
     border-right: 1px solid rgba(255, 255, 255, 0.08);
     z-index: 1045;
 }
 
 .sidebar-brand {
-    height: var(--db-topbar-height);
-    padding: 0 1.25rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    min-height: var(--db-topbar-height);
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 .brand-mark {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
     background-color: var(--db-caramel);
     color: #FFFFFF;
-    font-size: 1.15rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 .brand-title {
+    font-family: "Playfair Display", Georgia, serif;
     font-weight: 700;
-    font-size: 1.05rem;
+    font-size: 1.15rem;
     color: #FFFFFF;
-    line-height: 1.2;
+    line-height: 1.15;
 }
 
 .brand-subtitle {
-    font-size: 0.72rem;
-    color: #CBB8A6;
-    letter-spacing: 0.03em;
+    font-size: 0.7rem;
+    color: #C9BBAE;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
 .nav-section-label {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: #A99280;
+    letter-spacing: 0.09em;
+    color: #A8988C;
     font-weight: 600;
-    padding: 0 0.75rem;
-    margin-bottom: 0.5rem;
+    padding: 0 0.8rem;
+    margin-bottom: 0.45rem;
 }
 
 .sidebar-link {
     display: flex;
     align-items: center;
-    gap: 0.7rem;
+    gap: 0.72rem;
     padding: 0.62rem 0.85rem;
-    border-radius: 8px;
-    color: #E7DBD0;
-    font-size: 0.92rem;
+    border-radius: 10px;
+    color: #E7DDD3;
+    font-size: 0.9rem;
     font-weight: 500;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
 }
 
 .sidebar-link:hover {
-    background-color: var(--db-roast);
+    background-color: var(--db-espresso-soft);
     color: #FFFFFF;
 }
 
 .sidebar-link.active {
     background-color: var(--db-caramel);
     color: #FFFFFF;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(197, 139, 85, 0.35);
 }
 
 .sidebar-link-muted {
-    color: #BFAEA0;
-    font-size: 0.86rem;
+    color: #C7B9AC;
+    font-size: 0.85rem;
 }
 
 .sidebar-footer {
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
 }
 
-/* Main Content & Topbar */
+/* Main Content & Top Navigation */
 .app-main {
     min-width: 0;
 }
 
 .app-topbar {
-    height: var(--db-topbar-height);
+    min-height: var(--db-topbar-height);
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+    max-width: 100%;
     background-color: var(--db-surface);
     border-bottom: 1px solid var(--db-border);
     position: sticky;
@@ -125,14 +176,119 @@ body {
 }
 
 .topbar-title {
-    font-size: 1.15rem;
+    font-size: 1.32rem;
     font-weight: 700;
     color: var(--db-espresso);
+    line-height: 1.2;
 }
 
-.topbar-subtitle {
-    font-size: 0.8rem;
-    color: var(--db-mocha);
+.topbar-breadcrumb {
+    font-size: 0.76rem;
+    color: var(--db-text-muted);
+}
+
+.topbar-breadcrumb a {
+    color: var(--db-text-muted);
+    text-decoration: none;
+}
+
+.topbar-breadcrumb a:hover {
+    color: var(--db-caramel-hover);
+}
+
+.topbar-search {
+    width: 240px;
+}
+
+.topbar-search .form-control {
+    background-color: var(--db-cream);
+    border-color: var(--db-border);
+    font-size: 0.84rem;
+    border-radius: 999px;
+    padding-left: 2.15rem;
+}
+
+.topbar-search .form-control:focus {
+    background-color: var(--db-surface);
+    border-color: var(--db-caramel);
+    box-shadow: 0 0 0 0.18rem rgba(197, 139, 85, 0.18);
+}
+
+.topbar-search-icon {
+    position: absolute;
+    left: 0.78rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--db-text-muted);
+    pointer-events: none;
+}
+
+.icon-btn-circle {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--db-border);
+    background-color: var(--db-cream);
+    color: var(--db-espresso);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.icon-btn-circle:hover {
+    background-color: var(--db-caramel-soft);
+    border-color: var(--db-caramel);
+}
+
+.notif-dot {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background-color: var(--db-caramel);
+    color: #FFFFFF;
+    font-size: 0.66rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    border: 2px solid #FFFFFF;
+}
+
+.profile-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.65rem 0.25rem 0.28rem;
+    border-radius: 999px;
+    border: 1px solid var(--db-border);
+    background-color: var(--db-surface);
+    color: var(--db-espresso);
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: background-color 0.16s ease;
+}
+
+.profile-pill:hover {
+    background-color: var(--db-cream);
+}
+
+.profile-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background-color: var(--db-sage);
+    color: #FFFFFF;
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .app-footer {
@@ -140,12 +296,18 @@ body {
     background-color: var(--db-surface);
 }
 
-/* Dashboard Cards & Surfaces */
+/* Cards & Surfaces */
 .db-card {
     background-color: var(--db-surface);
     border: 1px solid var(--db-border);
-    border-radius: 12px;
-    box-shadow: 0 1px 3px rgba(43, 26, 18, 0.05);
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(48, 35, 29, 0.04);
+    transition: box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.db-card-hover:hover {
+    box-shadow: 0 8px 20px rgba(48, 35, 29, 0.08);
+    transform: translateY(-2px);
 }
 
 .db-card-header {
@@ -158,13 +320,23 @@ body {
 .db-stat-icon {
     width: 44px;
     height: 44px;
-    border-radius: 10px;
+    border-radius: 12px;
     background-color: var(--db-caramel-soft);
-    color: var(--db-caramel);
+    color: var(--db-caramel-hover);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.db-stat-icon-sage {
+    background-color: var(--db-sage-soft);
+    color: var(--db-sage);
+}
+
+.db-stat-icon-espresso {
+    background-color: #EFEAE6;
+    color: var(--db-espresso);
 }
 
 /* Buttons & Badges */
@@ -173,6 +345,8 @@ body {
     border-color: var(--db-caramel);
     color: #FFFFFF;
     font-weight: 500;
+    border-radius: 9px;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .btn-caramel:hover,
@@ -182,26 +356,63 @@ body {
     color: #FFFFFF;
 }
 
+.btn-sage {
+    background-color: var(--db-sage);
+    border-color: var(--db-sage);
+    color: #FFFFFF;
+    font-weight: 500;
+    border-radius: 9px;
+}
+
+.btn-sage:hover,
+.btn-sage:focus {
+    background-color: #637359;
+    border-color: #637359;
+    color: #FFFFFF;
+}
+
 .btn-outline-espresso {
     border-color: var(--db-border);
     color: var(--db-espresso);
     background-color: var(--db-surface);
     font-weight: 500;
+    border-radius: 9px;
 }
 
 .btn-outline-espresso:hover {
-    background-color: var(--db-latte);
-    border-color: var(--db-mocha);
+    background-color: var(--db-cream);
+    border-color: var(--db-espresso);
     color: var(--db-espresso);
 }
 
 .badge-coffee {
-    background-color: var(--db-latte);
-    color: var(--db-roast);
+    background-color: var(--db-cream);
+    color: var(--db-espresso);
     border: 1px solid var(--db-border);
     border-radius: 999px;
-    padding: 0.32rem 0.75rem;
-    font-size: 0.78rem;
+    padding: 0.3rem 0.78rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.badge-sage {
+    background-color: var(--db-sage-soft);
+    color: #46543D;
+    border: 1px solid #CED9C7;
+    border-radius: 999px;
+    padding: 0.28rem 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-caramel {
+    background-color: var(--db-caramel-soft);
+    color: #875526;
+    border: 1px solid #EBD4BC;
+    border-radius: 999px;
+    padding: 0.28rem 0.7rem;
+    font-size: 0.75rem;
     font-weight: 600;
 }
 
@@ -212,19 +423,96 @@ body {
 
 .db-table thead th {
     background-color: var(--db-cream);
-    color: var(--db-mocha);
-    font-size: 0.75rem;
+    color: var(--db-text-muted);
+    font-family: "Inter", sans-serif;
+    font-size: 0.72rem;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     font-weight: 700;
     border-bottom: 1px solid var(--db-border);
-    padding: 0.75rem 1rem;
+    padding: 0.8rem 1rem;
 }
 
 .db-table tbody td {
-    padding: 0.85rem 1rem;
+    padding: 0.88rem 1rem;
     vertical-align: middle;
     border-color: var(--db-border);
+}
+
+/* Brew Buddy Chat Interface */
+.chat-welcome-banner {
+    background-color: var(--db-cream);
+    border: 1px solid var(--db-border);
+    border-radius: 12px;
+}
+
+.chat-window {
+    height: 450px;
+    overflow-y: auto;
+    background-color: var(--db-cream);
+    border: 1px solid var(--db-border);
+    border-radius: 12px;
+    padding: 1.1rem;
+}
+
+.chat-bubble {
+    max-width: 82%;
+    border-radius: 14px;
+    padding: 0.88rem 1.05rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.92rem;
+}
+
+.chat-bubble-user {
+    background-color: var(--db-espresso);
+    color: #FFFFFF;
+    margin-left: auto;
+    border-bottom-right-radius: 4px;
+    box-shadow: 0 2px 6px rgba(48, 35, 29, 0.14);
+}
+
+.chat-bubble-assistant {
+    background-color: var(--db-surface);
+    color: var(--db-espresso);
+    border: 1px solid var(--db-border);
+    margin-right: auto;
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 2px 6px rgba(48, 35, 29, 0.04);
+}
+
+.chat-meta {
+    font-size: 0.74rem;
+    color: var(--db-text-muted);
+}
+
+.sample-chip {
+    background-color: var(--db-cream);
+    border: 1px solid var(--db-border);
+    color: var(--db-espresso);
+    border-radius: 999px;
+    padding: 0.34rem 0.82rem;
+    font-size: 0.79rem;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sample-chip:hover {
+    background-color: var(--db-caramel-soft);
+    border-color: var(--db-caramel);
+}
+
+/* Pagination */
+.page-link {
+    color: var(--db-espresso);
+    border-color: var(--db-border);
+}
+
+.page-item.active .page-link {
+    background-color: var(--db-espresso);
+    border-color: var(--db-espresso);
+    color: #FFFFFF;
 }
 
 /* Responsive Mobile Sidebar Drawer */
@@ -232,7 +520,7 @@ body {
     display: none;
     position: fixed;
     inset: 0;
-    background-color: rgba(43, 26, 18, 0.45);
+    background-color: rgba(48, 35, 29, 0.5);
     z-index: 1040;
 }
 
@@ -255,57 +543,16 @@ body {
     }
 }
 
-/* Brew Buddy Chat Interface */
-.chat-window {
-    height: 460px;
-    overflow-y: auto;
-    background-color: var(--db-cream);
-    border: 1px solid var(--db-border);
-    border-radius: 10px;
-    padding: 1rem;
-}
+@media (max-width: 575.98px) {
+    .topbar-title {
+        font-size: 1.05rem;
+    }
 
-.chat-bubble {
-    max-width: 82%;
-    border-radius: 12px;
-    padding: 0.85rem 1rem;
-    white-space: pre-wrap;
-    word-break: break-word;
-}
+    .chat-window {
+        height: 360px;
+    }
 
-.chat-bubble-user {
-    background-color: var(--db-espresso);
-    color: #FFFFFF;
-    margin-left: auto;
-    border-bottom-right-radius: 4px;
+    .chat-bubble {
+        max-width: 92%;
+    }
 }
-
-.chat-bubble-assistant {
-    background-color: var(--db-surface);
-    color: var(--db-espresso);
-    border: 1px solid var(--db-border);
-    margin-right: auto;
-    border-bottom-left-radius: 4px;
-}
-
-.chat-meta {
-    font-size: 0.74rem;
-    color: var(--db-mocha);
-}
-
-.sample-chip {
-    background-color: var(--db-latte);
-    border: 1px solid var(--db-border);
-    color: var(--db-espresso);
-    border-radius: 999px;
-    padding: 0.3rem 0.75rem;
-    font-size: 0.8rem;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.sample-chip:hover {
-    background-color: var(--db-caramel-soft);
-    border-color: var(--db-caramel);
-}
-

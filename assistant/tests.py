@@ -1,10 +1,13 @@
 """Unit and integration tests for Part B – Brew Buddy AI Assistant."""
 
 import json
+from datetime import timedelta
+from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from assistant.baseline import run_baseline
 from assistant.gemini_client import call_gemini, is_gemini_configured
@@ -12,6 +15,7 @@ from assistant.improved import run_improved
 from assistant.kb_loader import load_kb_entries, retrieve_relevant_kb
 from assistant.models import ChatMessage
 from assistant.safety import analyze_query_safety
+from operations.models import Order
 
 
 class KnowledgeBaseTests(TestCase):
@@ -43,6 +47,14 @@ class KnowledgeBaseTests(TestCase):
         self.assertTrue(
             '03_cold_brew_recipe' in ids or '01_cold_brew_storage' in ids
         )
+
+        product_results = retrieve_relevant_kb(
+            'What cold brew bottles do you sell and what are the prices?',
+            entries=entries,
+            top_k=3,
+        )
+        self.assertGreaterEqual(len(product_results), 1)
+        self.assertEqual(product_results[0]['id'], '07_product_catalog_cold_brew')
 
 
 class SafetyAndAssistantTests(TestCase):
@@ -174,15 +186,81 @@ class ChatViewsTests(TestCase):
         self.assertEqual(clear_resp.status_code, 200)
         self.assertEqual(ChatMessage.objects.count(), 0)
 
+    def test_greetings_thanks_and_followup_context(self):
+        greet = run_improved('Namaste!')
+        self.assertEqual(greet['source'], 'greeting')
+        self.assertFalse(greet['is_ai_generated'])
+        self.assertIn('Brew Buddy', greet['answer'])
+
+        thanks = run_improved('Shukriya!')
+        self.assertEqual(thanks['source'], 'greeting')
+
+        with patch('assistant.improved.is_gemini_configured', return_value=False):
+            followup = run_improved(
+                'And how long can I store it?',
+                history=[
+                    {'role': 'user', 'content': 'How do I make cold brew at home?'},
+                    {'role': 'assistant', 'content': 'Steep coarse coffee 1:8 for 12-16 hours.'},
+                ],
+            )
+            self.assertIn('01_cold_brew_storage', followup['retrieved_kb_ids'])
+            self.assertIn('7 days', followup['answer'])
+            self.assertIn('?', followup['answer'])  # helpful clarification/follow-up question
+
+    @patch('assistant.improved.call_gemini')
+    @patch('assistant.improved.is_gemini_configured', return_value=True)
+    def test_confidence_threshold_skips_gemini_for_unsupported_queries(self, _mock_cfg, mock_call):
+        res = run_improved('Do you sell espresso machines in a Mumbai physical cafe?')
+        self.assertEqual(res['source'], 'kb_no_match')
+        self.assertEqual(res['retrieved_kb_count'], 0)
+        self.assertIn('support@dailybrew.in', res['answer'])
+        mock_call.assert_not_called()
+
+    def test_live_sqlite_order_lookup_and_not_found(self):
+        now = timezone.now()
+        Order.objects.create(
+            order_id='DB-55501',
+            customer_name='Aarav Sharma',
+            customer_phone='9876500001',
+            product_summary='Classic Black Cold Brew 200ml (Pack of 4)',
+            total_amount=Decimal('540.00'),
+            status=Order.STATUS_SHIPPED,
+            courier_name='Delhivery',
+            awb_number='DLV555000111',
+            shipped_at=now - timedelta(days=9),
+            created_at=now - timedelta(days=10),
+        )
+
+        by_id = run_improved('Where is my order DB-55501?')
+        self.assertEqual(by_id['source'], 'order_lookup')
+        self.assertFalse(by_id['is_ai_generated'])
+        self.assertIn('DB-55501', by_id['answer'])
+        self.assertIn('Delhivery', by_id['answer'])
+        self.assertIn('DLV555000111', by_id['answer'])
+        self.assertIn('more than 7 days', by_id['answer'])
+
+        by_phone = run_improved('Check order for +91 9876500001')
+        self.assertEqual(by_phone['source'], 'order_lookup')
+        self.assertIn('DB-55501', by_phone['answer'])
+
+        missing = run_improved('Status of order DB-99999')
+        self.assertEqual(missing['source'], 'order_lookup')
+        self.assertIn("couldn't find any matching order", missing['answer'].lower())
+        self.assertIn('support@dailybrew.in', missing['answer'])
+
     def test_eval_results_page_and_sidebar_links_render(self):
         response = self.client.get(reverse('assistant:eval_results'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Evaluation Results')
+        self.assertContains(response, 'Brew Buddy Evaluation Results')
         for url_name in (
             'operations:dashboard',
-            'assistant:chat',
             'operations:orders',
+            'operations:products',
             'operations:tickets',
+            'assistant:chat',
+            'assistant:kb',
             'assistant:eval_results',
+            'operations:settings',
         ):
             self.assertContains(response, reverse(url_name))
+            self.assertEqual(self.client.get(reverse(url_name)).status_code, 200)

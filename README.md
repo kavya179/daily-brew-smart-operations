@@ -13,7 +13,7 @@
 - **Brew Buddy AI (`/assistant/`)**:
   - Persistent per-session chat history in SQLite (`ChatMessage`), loading spinner, quick sample prompts, and error handling.
   - Mode switcher comparing **Improved** (top 2–3 KB docs + safety guardrails) vs **Baseline** (full 16-doc KB prompt).
-  - Enforced safety rules: medical/pregnancy/heart/medication queries refer to a doctor (products are food, not medicine); off-topic queries (e.g., IPL) are declined; angry customers receive empathetic responses.
+  - Enforced safety rules & grounded order lookup: medical/pregnancy/heart/medication queries refer to a doctor; off-topic queries (e.g., IPL) are declined; greetings, follow-ups, Hinglish queries, and live SQLite order lookups (`DB-XXXX`, AWB, or 10-digit phone) are handled directly without inventing details.
   - Clear setup banner and honest *Local Fallback (Not AI-Generated)* mode when `GEMINI_API_KEY` is absent.
 - **Evaluation Results (`/assistant/evaluation/`)**: Side-by-side display of `eval/results.json` comparing Baseline vs Improved token usage, latency, and deterministic rubric checks.
 - **Order Management (`/orders/`)**: Indexed search by customer phone number (with `+91`/digit normalization), Order ID, or AWB tracking number; newest-first sorting; status and `Delayed (>7d)` filters; pagination (25/page); and empty/error states.
@@ -97,28 +97,37 @@ Run `python manage.py seed_operations_data` (or pass `--reset` to regenerate) to
 
 ---
 
-## 7. Brew Buddy: Baseline vs. Improved Approach
+## 7. Knowledge Base, Gemini API Integration & Baseline vs. Improved
+
+### Knowledge Base (`/kb`)
+The `/kb` directory contains **16 individual JSON documents** covering cold brew & bean storage, brewing recipes, caffeine levels, shipping timelines, product catalog/pricing, offers, returns/replacements, allergens, cancellations, B2B pantry, medical disclaimers, and support channels. `assistant/kb_loader.py` tokenizes queries, normalizes simple English plurals, expands common Hinglish terms, and ranks entries using keyword, title, category, and content weights.
+
+### Gemini API Integration (`assistant/gemini_client.py`)
+Brew Buddy integrates with the Google Gemini REST API (`generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`) via Python `requests`, reading `GEMINI_API_KEY` and `GEMINI_MODEL` (`gemini-2.5-flash`) from `.env` via `python-dotenv`. It includes a single retry on transient HTTP `429`/`503` spikes, extracts actual `usageMetadata` token counts when available, and switches cleanly to a clearly labeled deterministic fallback when no API key is configured.
+
+### Baseline vs. Improved Approach
 
 | Aspect | Baseline (`assistant/baseline.py`) | Improved (`assistant/improved.py`) |
 | --- | --- | --- |
-| **KB Context Sent** | Entire `/kb` folder (all 16 JSON docs) on every request | Top 2–3 relevant `/kb` docs selected via keyword + Hinglish synonym scoring (`kb_loader.py`) |
-| **Safety Guardrails** | Relies solely on general prompt instructions | Deterministic pre-check (`safety.py`) blocks medical advice (pregnancy/heart/meds), declines off-topic queries (e.g., IPL), and flags angry tone |
-| **Out-of-KB Handling** | May extrapolate or send unnecessary context | Explicit prompt rule + fallback check declines unconfirmed hardware/physical cafe claims |
-| **Prompt Size** | Large fixed context (~1,645 actual input tokens/query) | Compact context (~400 actual/estimated input tokens/query, ~75.7% input reduction) |
+| **KB Context Sent** | Entire `/kb` folder (all 16 JSON docs) on every request | Top 1–3 relevant `/kb` docs selected via keyword + Hinglish synonym scoring and relative-score pruning (`kb_loader.py`) |
+| **Safety Guardrails** | Relies solely on general prompt instructions | Deterministic pre-check (`safety.py`) blocks medical advice (pregnancy/heart/meds), declines off-topic queries (e.g., IPL), handles greetings, and flags angry tone |
+| **Order Assistance** | No live database lookup | Read-only SQLite lookup via `operations/services.py` when an Order ID (`DB-XXXX`), AWB, or 10-digit phone is provided |
+| **Out-of-KB Handling** | May extrapolate or send unnecessary context | Confidence threshold (`kb_no_match`) refuses unsupported queries before calling Gemini and asks helpful clarification questions |
+| **Prompt Size** | Large fixed context (~1,645 actual input tokens/query) | Compact context (~321 avg input tokens/query, ~80.5% input reduction) |
 
 ---
 
 ## 8. Actual Evaluation Results (`eval/run_eval.py`)
 The table below reports the **actual observed output** saved in `eval/results.json` and `eval/results.csv` from running `python eval/run_eval.py` across the 15 questions in `eval/questions.txt` using the live Google Gemini API (`GEMINI_MODEL=gemini-2.5-flash`).
 
-| Metric | Baseline (Full 16-Doc KB) | Improved (Top 2–3 KB + Safety) |
+| Metric | Baseline (Full 16-Doc KB) | Improved (Top 1–3 KB + Threshold + Safety) |
 | --- | --- | --- |
 | Questions Evaluated | 15 | 15 |
-| Avg Input Tokens | 1,645.27 *(15/15 actual)* | 400.33 *(11/15 actual, 4/15 safety-rule estimated)* |
-| Avg Output Tokens | 80.53 *(15/15 actual)* | 137.6 *(11/15 actual, 4/15 safety-rule estimated)* |
-| Avg Latency | 4,621.6 ms | 2,509.19 ms |
-| Actual Gemini Token Runs | 15 / 15 | 11 / 15 *(4 handled deterministically by safety rules)* |
-| Deterministic Rubric Checks Passed | 13 / 15 | 15 / 15 |
+| Avg Input Tokens | 1,645.27 *(15/15 actual)* | 320.87 *(10/15 actual, 5/15 deterministic estimated)* |
+| Avg Output Tokens | 82.4 *(15/15 actual)* | 129.07 *(10/15 actual, 5/15 deterministic estimated)* |
+| Avg Latency | 5,213.46 ms | 3,507.48 ms |
+| Actual Gemini Token Runs | 15 / 15 | 10 / 15 *(4 safety rules + 1 out-of-KB threshold gate)* |
+| Deterministic Rubric Checks Passed | 14 / 15 | 15 / 15 |
 | Est. Cost / 1,000 Questions (USD) | Not calculated *(prices not configured)* | Not calculated *(prices not configured)* |
 
 > **Calculating Cost with Custom Model Prices:** Pass `--input-price-per-1m` and `--output-price-per-1m` (USD per 1M tokens) to calculate estimated cost per 1,000 queries:
@@ -136,20 +145,20 @@ The table below reports the **actual observed output** saved in `eval/results.js
 
 ---
 
-## 10. Screenshots Folder Instructions
-Save application screenshots inside the `screenshots/` directory at the project root (`daily-brew-smart-operations/screenshots/`) before submitting:
-
-1. Start the server (`python manage.py runserver`) and capture clean browser screenshots of each screen:
-   - `screenshots/01-overview-dashboard.png` – Overview page (`/`) showing KPI cards, Recent Orders, and Open Tickets preview.
-   - `screenshots/02-brew-buddy-chat.png` – Brew Buddy AI (`/assistant/`) showing conversation history, KB doc chips, and token/source badges.
-   - `screenshots/03-orders-search.png` – Order Management (`/orders/`) showing phone/ID/AWB search and `Shipped >7d ago` badge.
-   - `screenshots/04-support-tickets.png` – Support Tickets (`/tickets/`) showing latest order lookup, flags, and editable suggested reply.
-   - `screenshots/05-evaluation-results.png` – Evaluation Results (`/assistant/evaluation/`) showing Baseline vs Improved metrics.
+## 10. Screenshots
+Captured application screenshots are stored in `screenshots/`:
+- `screenshots/01-overview-dashboard.png` – Overview page (`/`) showing KPI cards, Recent Orders, and Open Tickets preview.
+- `screenshots/02-brew-buddy-chat.png` – Brew Buddy AI (`/assistant/`) showing live Gemini response, KB doc chips, and actual token badges.
+- `screenshots/03-orders-search.png` – Order Management (`/orders/`) showing `Shipped >7d ago` delayed filter and results.
+- `screenshots/04-support-tickets.png` – Support Tickets (`/tickets/`) showing latest order lookup, flags, and editable suggested reply draft.
+- `screenshots/05-evaluation-results.png` – Evaluation Results (`/assistant/evaluation/`) showing Baseline vs Improved comparison.
 
 ---
 
 ## 11. Limitations
-- **Keyword Retrieval vs. Semantic Embeddings:** `assistant/kb_loader.py` uses fast zero-dependency keyword + Hinglish synonym scoring rather than vector embeddings; phrasing far outside the synonym list may score lower.
+- **No Email/SMS Sending Integration:** Support ticket suggested replies are deterministic **drafts** copied via clipboard for manual sending; the platform does not automatically dispatch emails or SMS messages (Django uses `console.EmailBackend`).
+- **Ticket Creation Scope:** Sample tickets are created by `seed_operations_data` or via Django Admin (`/admin/`); there is no customer-facing ticket submission form in the UI.
+- **Keyword Retrieval vs. Semantic Embeddings:** `assistant/kb_loader.py` uses fast zero-dependency keyword, singularization, and Hinglish synonym scoring rather than vector embeddings; phrasing far outside the synonym list may score lower.
 - **Session-Scoped Chat & No Staff Auth Gate:** `ChatMessage` is scoped by Django session key, and operations views do not yet enforce staff login (`@login_required`) to keep demo evaluation frictionless.
 - **Single-Node SQLite:** Suitable for local/demo concurrency; high-concurrency multi-agent production traffic requires PostgreSQL.
 
@@ -158,5 +167,4 @@ Save application screenshots inside the `screenshots/` directory at the project 
 ## 12. Future Improvements
 - Add staff authentication and role-based access control (`@login_required`) for Part C views.
 - Add hybrid retrieval (BM25 + embeddings) and automated live-API CI evaluation runs when secrets are configured.
-- Allow Brew Buddy AI to look up live `Order` status directly by verified Order ID + phone inside the chat flow.
 - Support creating new `Ticket` records directly from the Orders page or Brew Buddy escalation button, and add CSV export for delayed shipments.

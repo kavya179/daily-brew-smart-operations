@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block title %}Products – Brew Buddy Daily Brew{% endblock %}
+{% block breadcrumb %}Products{% endblock %}
+{% block page_title %}Coffee Catalog &amp; Sales{% endblock %}
+
+{% block content %}
+<!-- Search & Category Filter -->
+<div class="db-card p-3 mb-4">
+    <form method="get" action="{% url 'operations:products' %}" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label for="productSearchInput" class="form-label small fw-semibold mb-1">Search Products or SKU</label>
+            <input
+                id="productSearchInput"
+                type="text"
+                name="q"
+                value="{{ query }}"
+                class="form-control"
+                placeholder="e.g. Hazelnut, Coorg, Cold Brew, CB-BLK-200..."
+            >
+        </div>
+        <div class="col-md-4">
+            <label for="productCategorySelect" class="form-label small fw-semibold mb-1">Category</label>
+            <select id="productCategorySelect" name="category" class="form-select">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-caramel flex-grow-1">Filter</button>
+            {% if query or category %}
+                <a href="{% url 'operations:products' %}" class="btn btn-outline-espresso">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <span class="badge-coffee">{{ products|length }} catalog product{{ products|length|pluralize }}</span>
+    <span class="small text-muted">Order counts &amp; revenue calculated live from SQLite <code>Order</code> rows</span>
+</div>
+
+{% if products %}
+    <div class="row g-3">
+        {% for item in products %}
+            <div class="col-md-6 col-xl-4">
+                <div class="db-card db-card-hover p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <span class="{% if item.category == 'Cold Brew' %}badge-caramel{% else %}badge-sage{% endif %}">
+                                {{ item.category }}
+                            </span>
+                            <code class="small text-muted">{{ item.sku }}</code>
+                        </div>
+                        <h2 class="h5 fw-bold mb-1">{{ item.name }}</h2>
+                        <div class="fs-5 fw-bold mb-2" style="color: var(--db-caramel-hover);">&#8377;{{ item.price }}</div>
+                        <p class="small text-muted mb-3">{{ item.description }}</p>
+                    </div>
+
+                    <div class="border-top pt-3">
+                        <div class="d-flex justify-content-between align-items-center small mb-2">
+                            <span class="text-muted">Spec / Caffeine</span>
+                            <span class="fw-semibold">{{ item.caffeine }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center small">
+                            <span class="text-muted">SQLite Orders</span>
+                            <span class="fw-bold">{{ item.orders_count }} (&#8377;{{ item.total_revenue|floatformat:0 }})</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="db-card text-center py-5 px-3">
+        <h2 class="h5 fw-bold">No matching products found</h2>
+        <p class="text-muted mb-3">Try clearing your search or selecting All Categories.</p>
+        <a href="{% url 'operations:products' %}" class="btn btn-caramel btn-sm">View All Products</a>
+    </div>
+{% endif %}
+{% endblock %}

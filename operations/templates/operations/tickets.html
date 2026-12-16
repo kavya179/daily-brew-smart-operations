@@ -1,8 +1,8 @@
 {% extends 'base.html' %}
 
-{% block title %}Support Tickets – Daily Brew{% endblock %}
+{% block title %}Support Tickets – Brew Buddy Daily Brew{% endblock %}
+{% block breadcrumb %}Support Tickets{% endblock %}
 {% block page_title %}Customer Support Tickets{% endblock %}
-{% block page_subtitle %}Part C – Latest order lookup, delay/multi-ticket flags &amp; editable suggested replies{% endblock %}
 
 {% block content %}
 <!-- Filter & Search Bar -->
@@ -33,43 +33,107 @@
         </div>
 
         <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-caramel flex-grow-1">
-                <i class="bi bi-funnel me-1"></i>Filter
+            <button type="submit" class="btn btn-caramel flex-grow-1 text-nowrap">
+                <i data-lucide="filter" class="lucide-sm me-1"></i>Filter
             </button>
             {% if query or status_filter != 'Open' %}
-                <a href="{% url 'operations:tickets' %}" class="btn btn-outline-espresso">Reset</a>
+                <a href="{% url 'operations:tickets' %}" class="btn btn-outline-espresso text-nowrap">Reset</a>
             {% endif %}
         </div>
     </form>
 </div>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<!-- Clear Draft vs Sent Notice -->
+<div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" style="border-color: var(--db-border) !important;">
+    <div class="small">
+        <strong>Communication Status:</strong> Suggested replies below are <strong>editable drafts</strong> generated deterministically in Python.
+        No email/SMS integration is enabled &mdash; replies are <strong>not sent automatically</strong>; copy a draft to send via your support channel.
+    </div>
     <span class="badge-coffee">{{ total_matching }} ticket{{ total_matching|pluralize }} shown</span>
-    <span class="small text-muted">Suggested replies are generated deterministically (no AI API calls)</span>
 </div>
 
 {% if enriched_tickets %}
+    <!-- Clean Ticket Management Table -->
+    <div class="db-card mb-4">
+        <div class="db-card-header d-flex justify-content-between align-items-center">
+            <span class="d-flex align-items-center gap-2">
+                <i data-lucide="table-2" class="lucide-sm"></i>Ticket Queue Overview
+            </span>
+            <span class="small text-muted">Click a Ticket ID to jump to its draft workspace</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table db-table table-hover">
+                <thead>
+                    <tr>
+                        <th>Ticket ID</th>
+                        <th>Customer</th>
+                        <th>Subject</th>
+                        <th>Latest Order</th>
+                        <th>Status &amp; Flags</th>
+                        <th>Reply State</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in enriched_tickets %}
+                        {% with t=item.ticket order=item.latest_order %}
+                            <tr>
+                                <td class="text-nowrap">
+                                    <a href="#ticket-{{ t.ticket_id }}" class="fw-bold text-decoration-none">{{ t.ticket_id }}</a>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">{{ t.customer_name }}</div>
+                                    <div class="small text-muted">{{ t.customer_phone }}</div>
+                                </td>
+                                <td class="small">{{ t.subject|truncatechars:42 }}</td>
+                                <td class="small text-nowrap">
+                                    {% if order %}
+                                        <strong>{{ order.order_id }}</strong> ({{ order.status }})
+                                    {% else %}
+                                        <span class="text-danger">No order</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="{% if t.status == 'Open' %}badge-caramel{% else %}badge-sage{% endif %}">{{ t.status }}</span>
+                                    {% if item.is_delayed_order %}
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Delayed &gt;7d</span>
+                                    {% endif %}
+                                    {% if item.has_multiple_open_tickets %}
+                                        <span class="badge bg-warning-subtle text-dark border border-warning">{{ item.open_ticket_count }} Open</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small text-nowrap">
+                                    <span class="badge bg-light text-dark border">Draft Only (Not Sent)</span>
+                                </td>
+                            </tr>
+                        {% endwith %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Per-Ticket Customer Info, Latest Order & Editable Draft Reply Cards -->
     <div class="d-flex flex-column gap-3">
         {% for item in enriched_tickets %}
             {% with t=item.ticket order=item.latest_order %}
-                <div class="db-card">
+                <div id="ticket-{{ t.ticket_id }}" class="db-card">
                     <div class="db-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <span class="fw-bold">{{ t.ticket_id }}</span>
-                            <span class="badge {% if t.status == 'Open' %}bg-warning-subtle text-warning-emphasis border border-warning-subtle{% else %}bg-success-subtle text-success-emphasis border border-success-subtle{% endif %}">
+                            <span class="{% if t.status == 'Open' %}badge-caramel{% else %}badge-sage{% endif %}">
                                 {{ t.status }}
                             </span>
                             <span class="badge bg-light text-dark border">Priority: {{ t.priority }}</span>
 
                             {% if item.is_delayed_order %}
                                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
-                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Shipped &gt;7 days ago (Not Delivered)
+                                    Shipped &gt;7 days ago (Not Delivered)
                                 </span>
                             {% endif %}
 
                             {% if item.has_multiple_open_tickets %}
                                 <span class="badge bg-warning-subtle text-dark border border-warning">
-                                    <i class="bi bi-files me-1"></i>Multiple Open Tickets ({{ item.open_ticket_count }})
+                                    Multiple Open Tickets ({{ item.open_ticket_count }})
                                 </span>
                             {% endif %}
                         </div>
@@ -77,17 +141,17 @@
                         <form method="post" action="{% url 'operations:toggle_ticket_status' t.ticket_id %}">
                             {% csrf_token %}
                             <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                            <button type="submit" class="btn btn-outline-espresso btn-sm">
+                            <button type="submit" class="btn btn-outline-espresso btn-sm text-nowrap">
                                 {% if t.status == 'Open' %}
-                                    <i class="bi bi-check2-circle me-1"></i>Mark Resolved
+                                    Mark Resolved
                                 {% else %}
-                                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reopen
+                                    Reopen
                                 {% endif %}
                             </button>
                         </form>
                     </div>
 
-                    <div class="p-3">
+                    <div class="p-3 p-md-4">
                         <div class="row g-3">
                             <!-- Left: Customer Message & Latest Order Context -->
                             <div class="col-lg-5">
@@ -127,21 +191,21 @@
                                         </div>
                                     {% else %}
                                         <div class="small text-danger fw-semibold">
-                                            <i class="bi bi-question-circle me-1"></i>No order found for {{ t.customer_phone }}
+                                            No order found for {{ t.customer_phone }}
                                         </div>
-                                        <div class="small text-muted">Suggested reply asks the customer for their Order ID or email.</div>
+                                        <div class="small text-muted">Suggested draft asks the customer for their Order ID or email.</div>
                                     {% endif %}
                                 </div>
                             </div>
 
-                            <!-- Right: Editable Suggested Reply & Copy Action -->
+                            <!-- Right: Editable Draft Reply & Copy Action -->
                             <div class="col-lg-7">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
                                     <label for="replyBox-{{ t.ticket_id }}" class="form-label small fw-bold mb-0">
-                                        Suggested Reply (Editable)
+                                        Suggested Reply Draft <span class="badge bg-light text-dark border ms-1">Draft &ndash; Not Sent Automatically</span>
                                     </label>
                                     <span id="copyFeedback-{{ t.ticket_id }}" class="small text-success fw-semibold d-none">
-                                        <i class="bi bi-check-lg me-1"></i>Copied to clipboard!
+                                        Copied draft to clipboard!
                                     </span>
                                 </div>
 
@@ -152,14 +216,14 @@
                                     data-original="{{ item.suggested_reply }}"
                                 >{{ item.suggested_reply }}</textarea>
 
-                                <div class="d-flex flex-wrap gap-2">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
                                     <button
                                         type="button"
                                         class="btn btn-caramel btn-sm copy-reply-btn"
                                         data-target="replyBox-{{ t.ticket_id }}"
                                         data-feedback="copyFeedback-{{ t.ticket_id }}"
                                     >
-                                        <i class="bi bi-clipboard-check me-1"></i>Copy Reply
+                                        <i data-lucide="clipboard-check" class="lucide-sm me-1"></i>Copy Draft Reply
                                     </button>
                                     <button
                                         type="button"
@@ -168,6 +232,7 @@
                                     >
                                         Reset Template
                                     </button>
+                                    <span class="small text-muted ms-auto">Delivery: Manual copy-paste</span>
                                 </div>
                             </div>
                         </div>
@@ -183,7 +248,6 @@
     </div>
 {% else %}
     <div class="db-card text-center py-5 px-3">
-        <i class="bi bi-check2-all fs-1 text-muted d-block mb-2"></i>
         <h2 class="h5 fw-bold">No tickets found</h2>
         <p class="text-muted mb-3">
             No {{ status_filter|lower }} support tickets match your current filter.

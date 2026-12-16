@@ -8,7 +8,8 @@ Reusable deterministic business logic for Part C – Customer Support & Order Ma
 import re
 from datetime import timedelta
 
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
+from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from .models import Order, Ticket
@@ -245,3 +246,143 @@ def get_dashboard_metrics() -> dict:
         'open_tickets': open_tickets,
         'multi_ticket_customers': multi_ticket_customers,
     }
+
+
+def get_sales_and_order_analytics() -> dict:
+    """
+    Compute real SQLite revenue, AOV, 14-day daily sales series, and top products.
+    Zero fake numbers: every value comes directly from Order rows in SQLite.
+    """
+    agg = Order.objects.aggregate(total_revenue=Sum('total_amount'))
+    total_revenue = float(agg['total_revenue'] or 0)
+    total_orders = Order.objects.count()
+    avg_order_value = round(total_revenue / total_orders, 2) if total_orders else 0.0
+
+    cutoff_14_days = timezone.now() - timedelta(days=14)
+    daily_rows = (
+        Order.objects.filter(created_at__gte=cutoff_14_days)
+        .annotate(day=TruncDate('created_at'))
+        .values('day')
+        .annotate(order_count=Count('id'), revenue=Sum('total_amount'))
+        .order_by('day')
+    )
+    daily_labels = [row['day'].strftime('%d %b') for row in daily_rows if row['day']]
+    daily_orders = [row['order_count'] for row in daily_rows if row['day']]
+    daily_revenue = [float(row['revenue'] or 0) for row in daily_rows if row['day']]
+
+    product_rows = list(
+        Order.objects.values('product_summary')
+        .annotate(order_count=Count('id'), revenue=Sum('total_amount'))
+        .order_by('-order_count', 'product_summary')
+    )
+    for row in product_rows:
+        row['revenue'] = float(row['revenue'] or 0)
+
+    return {
+        'total_revenue': total_revenue,
+        'avg_order_value': avg_order_value,
+        'daily_labels': daily_labels,
+        'daily_orders': daily_orders,
+        'daily_revenue': daily_revenue,
+        'product_rows': product_rows,
+    }
+
+
+# Grounded Daily Brew product catalog matching /kb/07 & /kb/08 and seed_data.py
+CATALOG_ITEMS = [
+    {
+        'sku': 'CB-BLK-200',
+        'name': 'Classic Black Cold Brew 200ml',
+        'category': 'Cold Brew',
+        'price': 140,
+        'caffeine': '~150mg / 200ml',
+        'description': 'Zero sugar, smooth dark chocolate notes. Store refrigerated at 2–6°C; consume within 7 days after opening.',
+        'match_prefix': 'Classic Black Cold Brew',
+    },
+    {
+        'sku': 'CB-HAZ-200',
+        'name': 'Hazelnut Cold Brew 200ml',
+        'category': 'Cold Brew',
+        'price': 160,
+        'caffeine': '~150mg / 200ml',
+        'description': 'Smooth Arabica cold brew with natural & nature-identical hazelnut flavor. Prepared in a tree-nut facility.',
+        'match_prefix': 'Hazelnut Cold Brew',
+    },
+    {
+        'sku': 'CB-VAN-200',
+        'name': 'Vanilla Oat Cold Brew 200ml',
+        'category': 'Cold Brew',
+        'price': 175,
+        'caffeine': '~150mg / 200ml',
+        'description': '100% plant-based dairy-free oat milk cold brew with warm Madagascar vanilla notes.',
+        'match_prefix': 'Vanilla Oat Cold Brew',
+    },
+    {
+        'sku': 'CB-CON-500',
+        'name': 'Cold Brew Concentrate 500ml',
+        'category': 'Cold Brew',
+        'price': 450,
+        'caffeine': '~150mg / 200ml diluted',
+        'description': 'Makes 6–8 servings when diluted 1:1 with cold water or milk. Refrigerate at 2–6°C.',
+        'match_prefix': 'Cold Brew Concentrate',
+    },
+    {
+        'sku': 'BN-CRG-250',
+        'name': 'Coorg Estate Medium Roast 250g',
+        'category': 'Roasted & Instant',
+        'price': 420,
+        'caffeine': 'Whole Bean / Coarse / Medium',
+        'description': 'Notes of caramel and toasted almond. Store in an airtight container away from sunlight; use within 4 weeks.',
+        'match_prefix': 'Coorg Estate Medium Roast',
+    },
+    {
+        'sku': 'BN-CHK-250',
+        'name': 'Chikmagalur Dark Espresso 250g',
+        'category': 'Roasted & Instant',
+        'price': 440,
+        'caffeine': 'Bold Low-Acidity Roast',
+        'description': 'Rich cocoa finish crafted for espresso, moka pot, and strong milk coffees.',
+        'match_prefix': 'Chikmagalur Dark Espresso',
+    },
+    {
+        'sku': 'IN-ARB-100',
+        'name': 'Classic Instant Arabica 100g Jar',
+        'category': 'Roasted & Instant',
+        'price': 320,
+        'caffeine': '~60mg / 200ml cup',
+        'description': 'Freeze-dried 100% Arabica crystals for quick hot or iced coffee.',
+        'match_prefix': 'Classic Instant Arabica',
+    },
+]
+
+
+def get_product_catalog_with_stats(query: str = '', category: str = '') -> list[dict]:
+    """Attach real SQLite order counts and revenue to each Daily Brew catalog item."""
+    product_stats = list(
+        Order.objects.values('product_summary')
+        .annotate(order_count=Count('id'), revenue=Sum('total_amount'))
+    )
+
+    q_lower = (query or '').strip().lower()
+    cat_clean = (category or '').strip()
+
+    items = []
+    for item in CATALOG_ITEMS:
+        if cat_clean and item['category'] != cat_clean:
+            continue
+        if q_lower and q_lower not in item['name'].lower() and q_lower not in item['description'].lower() and q_lower not in item['sku'].lower():
+            continue
+
+        matched_orders = 0
+        matched_revenue = 0.0
+        for row in product_stats:
+            if row['product_summary'].startswith(item['match_prefix']):
+                matched_orders += row['order_count']
+                matched_revenue += float(row['revenue'] or 0)
+
+        enriched = dict(item)
+        enriched['orders_count'] = matched_orders
+        enriched['total_revenue'] = matched_revenue
+        items.append(enriched)
+
+    return items

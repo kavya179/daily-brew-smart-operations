@@ -40,6 +40,23 @@ SYNONYM_MAP = {
     'leak': ['leaking', 'damaged', 'spilled'],
     'leaked': ['leaking', 'damaged', 'refund'],
     'ruined': ['damaged', 'refund', 'replacement'],
+    'peene': ['drink', 'coffee'],
+    'piye': ['drink', 'coffee'],
+    'sakta': ['can'],
+    'sakte': ['can'],
+    'kahan': ['where', 'track', 'order'],
+    'kidhar': ['where', 'track', 'order'],
+    'bhejo': ['ship', 'delivery'],
+    'bheja': ['shipped', 'delivery'],
+    'mila': ['received', 'delivered'],
+    'kharab': ['damaged', 'spoiled'],
+    'paisa': ['refund', 'price'],
+    'chhoot': ['discount', 'offer'],
+    'sasta': ['offer', 'discount'],
+    'kitni': ['how much', 'caffeine', 'mg'],
+    'hoti': ['contains', 'is'],
+    'batao': ['tell'],
+    'samjhao': ['explain'],
 }
 
 STOP_WORDS = {
@@ -53,13 +70,15 @@ STOP_WORDS = {
 
 
 def tokenize(text: str) -> list[str]:
-    """Extract lowercase alphanumeric tokens and expand known Hinglish synonyms."""
+    """Extract lowercase alphanumeric tokens, simple singular forms, and Hinglish synonyms."""
     raw_tokens = re.findall(r'[a-z0-9]+', (text or '').lower())
     expanded = []
     for token in raw_tokens:
         if token in STOP_WORDS:
             continue
         expanded.append(token)
+        if len(token) > 4 and token.endswith('s') and not token.endswith('ss'):
+            expanded.append(token[:-1])
         if token in SYNONYM_MAP:
             expanded.extend(SYNONYM_MAP[token])
     return expanded
@@ -106,10 +125,13 @@ def score_entry(query_lower: str, query_tokens: set[str], entry: dict) -> float:
     content_lower = entry.get('content', '').lower()
     category_lower = entry.get('category', '').lower()
 
-    # Exact multi-word or single keyword phrase hits in the query
+    # Exact multi-word or single whole-word/singularized keyword hits
     for kw in keywords:
-        if kw in query_lower:
-            score += 4.0 if ' ' in kw else 2.5
+        if ' ' in kw:
+            if kw in query_lower:
+                score += 4.0
+        elif kw in query_tokens or re.search(rf'\b{re.escape(kw)}\b', query_lower):
+            score += 2.5
 
     # Token overlap with title, category, and content
     title_tokens = set(re.findall(r'[a-z0-9]+', title_lower))
@@ -130,11 +152,12 @@ def retrieve_relevant_kb(
     query: str,
     entries: list[dict] | None = None,
     top_k: int = 3,
-    min_score: float = 3.0,
+    min_score: float = 3.5,
 ) -> list[dict]:
     """
-    Select only the top_k (at most 3) most relevant KB entries using keyword matching.
-    Returns an empty list if no entry meets min_score.
+    Select only the top_k (at most 3) most relevant KB entries using keyword matching
+    and a relevance threshold. Prunes weak secondary entries when a strong top match
+    exists so unrelated context is avoided.
     """
     all_entries = entries if entries is not None else load_kb_entries()
     safe_top_k = max(1, min(top_k, 3))
@@ -147,5 +170,15 @@ def retrieve_relevant_kb(
         if score >= min_score:
             scored.append((score, entry))
 
+    if not scored:
+        return []
+
     scored.sort(key=lambda pair: pair[0], reverse=True)
+    top_score = scored[0][0]
+
+    # Drop weak trailing matches when a clear primary topic matched strongly
+    if top_score >= 8.0:
+        cutoff = max(min_score, top_score * 0.55)
+        scored = [(s, entry) for s, entry in scored if s >= cutoff]
+
     return [entry for _, entry in scored[:safe_top_k]]

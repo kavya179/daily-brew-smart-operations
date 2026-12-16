@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings – Brew Buddy Daily Brew{% endblock %}
+{% block breadcrumb %}Settings{% endblock %}
+{% block page_title %}Workspace Settings{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="db-card p-4 h-100">
+            <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
+                <i data-lucide="sparkles" class="text-warning"></i>Gemini AI Configuration
+            </h2>
+            <dl class="row small mb-0">
+                <dt class="col-sm-5 text-muted">API Key Status</dt>
+                <dd class="col-sm-7">
+                    {% if gemini_configured %}
+                        <span class="badge-sage">Configured via .env</span>
+                    {% else %}
+                        <span class="badge-caramel">Not Configured (Fallback Active)</span>
+                    {% endif %}
+                </dd>
+
+                <dt class="col-sm-5 text-muted">Configured Model</dt>
+                <dd class="col-sm-7"><code>{{ gemini_model }}</code></dd>
+
+                <dt class="col-sm-5 text-muted">Knowledge Base</dt>
+                <dd class="col-sm-7">{{ kb_count }} JSON entries in <code>/kb</code></dd>
+
+                <dt class="col-sm-5 text-muted">Evaluation Data</dt>
+                <dd class="col-sm-7">
+                    {% if eval_exists %}
+                        <code>eval/results.json</code> available (<a href="{% url 'assistant:eval_results' %}">View Analytics</a>)
+                    {% else %}
+                        Run <code>python eval/run_eval.py</code>
+                    {% endif %}
+                </dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="db-card p-4 h-100">
+            <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
+                <i data-lucide="database" class="text-warning"></i>Database &amp; Messaging Status
+            </h2>
+            <dl class="row small mb-3">
+                <dt class="col-sm-5 text-muted">Database Engine</dt>
+                <dd class="col-sm-7">SQLite (<code>db.sqlite3</code>)</dd>
+
+                <dt class="col-sm-5 text-muted">Seeded Orders</dt>
+                <dd class="col-sm-7">{{ metrics.total_orders }} orders</dd>
+
+                <dt class="col-sm-5 text-muted">Open Tickets</dt>
+                <dd class="col-sm-7">{{ metrics.open_tickets }} open tickets</dd>
+
+                <dt class="col-sm-5 text-muted">Stored Chat Turns</dt>
+                <dd class="col-sm-7">{{ chat_count }} messages</dd>
+
+                <dt class="col-sm-5 text-muted">Email / SMS Delivery</dt>
+                <dd class="col-sm-7">
+                    <span class="badge bg-light text-dark border">Draft-Only (Console Backend)</span>
+                </dd>
+            </dl>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="/admin/" class="btn btn-caramel btn-sm">Open Django Admin</a>
+                <a href="{% url 'operations:tickets' %}" class="btn btn-outline-espresso btn-sm">Review Support Queue</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

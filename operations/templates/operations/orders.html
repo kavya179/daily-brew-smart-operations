@@ -1,14 +1,14 @@
 {% extends 'base.html' %}
 
-{% block title %}Order Management – Daily Brew{% endblock %}
+{% block title %}Orders – Brew Buddy Daily Brew{% endblock %}
+{% block breadcrumb %}Orders{% endblock %}
 {% block page_title %}Order Management{% endblock %}
-{% block page_subtitle %}Part C – Indexed search by phone, Order ID, or AWB (newest first){% endblock %}
 
 {% block content %}
 <!-- Search & Filter Toolbar -->
 <div class="db-card p-3 mb-4">
     <form method="get" action="{% url 'operations:orders' %}" class="row g-2 align-items-end">
-        <div class="col-md-5">
+        <div class="col-md-4">
             <label for="orderSearchInput" class="form-label small fw-semibold mb-1">
                 Search Phone, Order ID, or AWB
             </label>
@@ -49,12 +49,12 @@
             </div>
         </div>
 
-        <div class="col-md-2 d-flex gap-2">
-            <button type="submit" class="btn btn-caramel flex-grow-1">
-                <i class="bi bi-search me-1"></i>Search
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-caramel flex-grow-1 text-nowrap">
+                <i data-lucide="search" class="lucide-sm me-1"></i>Search
             </button>
             {% if query or status_filter or delayed_only %}
-                <a href="{% url 'operations:orders' %}" class="btn btn-outline-espresso" title="Reset filters">
+                <a href="{% url 'operations:orders' %}" class="btn btn-outline-espresso text-nowrap" title="Reset filters">
                     Reset
                 </a>
             {% endif %}
@@ -64,15 +64,15 @@
 
 {% if search_error %}
     <div class="alert alert-danger mb-3" role="alert">
-        <i class="bi bi-exclamation-circle me-2"></i>{{ search_error }}
+        {{ search_error }}
     </div>
 {% endif %}
 
 <!-- Results Table Card -->
 <div class="db-card">
     <div class="db-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <span>
-            <i class="bi bi-bag-check-fill me-2 text-warning"></i>
+        <span class="d-flex align-items-center gap-2">
+            <i data-lucide="shopping-bag" class="lucide-sm"></i>
             Matching Orders <span class="badge-coffee ms-1">{{ total_matching }} found</span>
         </span>
         <span class="small text-muted">Sorted newest first &middot; Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
@@ -83,7 +83,7 @@
             <table class="table db-table table-hover">
                 <thead>
                     <tr>
-                        <th>Order ID</th>
+                        <th class="text-nowrap">Order ID</th>
                         <th>Customer &amp; Phone</th>
                         <th>Items &amp; Amount</th>
                         <th>Status &amp; Flags</th>
@@ -94,7 +94,7 @@
                 <tbody>
                     {% for order in page_obj %}
                         <tr>
-                            <td>
+                            <td class="text-nowrap">
                                 <div class="fw-bold">{{ order.order_id }}</div>
                                 {% if order.city %}
                                     <div class="small text-muted">{{ order.city }} ({{ order.pincode }})</div>
@@ -104,10 +104,10 @@
                                 <div class="fw-semibold">{{ order.customer_name }}</div>
                                 <a
                                     href="{% url 'operations:orders' %}?q={{ order.customer_phone }}"
-                                    class="small text-decoration-none"
+                                    class="small text-decoration-none text-nowrap"
                                     title="View all orders for this phone number"
                                 >
-                                    <i class="bi bi-telephone me-1"></i>{{ order.customer_phone }}
+                                    {{ order.customer_phone }}
                                 </a>
                             </td>
                             <td>
@@ -116,19 +116,19 @@
                             </td>
                             <td>
                                 {% if order.status == 'Packed' %}
-                                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">Packed</span>
+                                    <span class="badge bg-light text-dark border">Packed</span>
                                 {% elif order.status == 'Shipped' %}
-                                    <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">Shipped</span>
+                                    <span class="badge-caramel">Shipped</span>
                                 {% elif order.status == 'Delivered' %}
-                                    <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">Delivered</span>
+                                    <span class="badge-sage">Delivered</span>
                                 {% elif order.status == 'Returned' %}
-                                    <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Returned</span>
+                                    <span class="badge bg-secondary-subtle text-secondary-emphasis border">Returned</span>
                                 {% endif %}
 
                                 {% if order.is_delayed_shipment %}
                                     <div class="mt-1">
                                         <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
-                                            <i class="bi bi-clock-history me-1"></i>Shipped &gt;7d ago
+                                            Shipped &gt;7d ago
                                         </span>
                                     </div>
                                 {% endif %}
@@ -141,7 +141,7 @@
                                     <span class="text-muted small">Pending dispatch</span>
                                 {% endif %}
                             </td>
-                            <td class="small">
+                            <td class="small text-nowrap">
                                 <div>Created: {{ order.created_at|date:"d M Y, H:i" }}</div>
                                 {% if order.shipped_at %}
                                     <div class="text-muted">Shipped: {{ order.shipped_at|date:"d M Y" }}</div>
@@ -162,7 +162,6 @@
     {% else %}
         <!-- Empty State -->
         <div class="text-center py-5 px-3">
-            <i class="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
             <h2 class="h5 fw-bold">No matching orders found</h2>
             <p class="text-muted mb-3">
                 {% if query %}
