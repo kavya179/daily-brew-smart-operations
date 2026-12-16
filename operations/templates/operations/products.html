@@ -4,6 +4,14 @@
 {% block breadcrumb %}Products{% endblock %}
 {% block page_title %}Coffee Catalog &amp; Sales{% endblock %}
 
+{% block page_intro %}
+<section class="page-intro" aria-labelledby="products-intro-title">
+    <div class="eyebrow">Daily Brew / Product catalog</div>
+    <h2 id="products-intro-title">A thoughtful catalog, grounded in real orders.</h2>
+    <p>Explore the products your customers ask about most, with category details and sales totals calculated directly from the existing order records.</p>
+</section>
+{% endblock %}
+
 {% block content %}
 <!-- Search & Category Filter -->
 <div class="db-card p-3 mb-4">
@@ -48,6 +56,7 @@
             <div class="col-md-6 col-xl-4">
                 <div class="db-card db-card-hover p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
                     <div>
+                        <div class="product-visual"><i data-lucide="coffee"></i></div>
                         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                             <span class="{% if item.category == 'Cold Brew' %}badge-caramel{% else %}badge-sage{% endif %}">
                                 {{ item.category }}

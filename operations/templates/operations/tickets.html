@@ -4,11 +4,19 @@
 {% block breadcrumb %}Support Tickets{% endblock %}
 {% block page_title %}Customer Support Tickets{% endblock %}
 
+{% block page_intro %}
+<section class="page-intro" aria-labelledby="tickets-intro-title">
+    <div class="eyebrow">Support desk / Human-first service</div>
+    <h2 id="tickets-intro-title">Turn every concern into a cared-for customer.</h2>
+    <p>Review real customer context, spot delivery risks, and refine an honest reply draft before taking action. Drafts are never presented as sent.</p>
+</section>
+{% endblock %}
+
 {% block content %}
-<!-- Filter & Search Bar -->
-<div class="db-card p-3 mb-4">
+<!-- Filter & Search Bar + Create Ticket Trigger -->
+<div class="db-card p-3 mb-3">
     <form method="get" action="{% url 'operations:tickets' %}" class="row g-2 align-items-end">
-        <div class="col-md-5">
+        <div class="col-md-4">
             <label for="ticketSearchInput" class="form-label small fw-semibold mb-1">
                 Search by Ticket ID or Customer Phone
             </label>
@@ -23,7 +31,7 @@
             >
         </div>
 
-        <div class="col-md-4">
+        <div class="col-md-3">
             <label for="ticketStatusSelect" class="form-label small fw-semibold mb-1">Ticket Status</label>
             <select id="ticketStatusSelect" name="status" class="form-select">
                 <option value="Open" {% if status_filter == 'Open' %}selected{% endif %}>Open Tickets</option>
@@ -32,15 +40,67 @@
             </select>
         </div>
 
-        <div class="col-md-3 d-flex gap-2">
+        <div class="col-md-5 d-flex flex-wrap gap-2">
             <button type="submit" class="btn btn-caramel flex-grow-1 text-nowrap">
                 <i data-lucide="filter" class="lucide-sm me-1"></i>Filter
             </button>
             {% if query or status_filter != 'Open' %}
                 <a href="{% url 'operations:tickets' %}" class="btn btn-outline-espresso text-nowrap">Reset</a>
             {% endif %}
+            <button
+                class="btn btn-sage text-nowrap"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#newTicketCollapse"
+                aria-expanded="false"
+                aria-controls="newTicketCollapse"
+            >
+                <i data-lucide="plus" class="lucide-sm me-1"></i>New Ticket
+            </button>
         </div>
     </form>
+</div>
+
+{% if search_error %}
+    <div class="alert alert-danger mb-3" role="alert">{{ search_error }}</div>
+{% endif %}
+
+<!-- Collapsible New Support Ticket Form -->
+<div class="collapse mb-4" id="newTicketCollapse">
+    <div class="db-card p-3 p-md-4">
+        <h2 class="h5 fw-bold mb-3">Create Support Ticket</h2>
+        <form method="post" action="{% url 'operations:create_ticket' %}" class="row g-3">
+            {% csrf_token %}
+            <div class="col-md-4">
+                <label for="newTicketName" class="form-label small fw-semibold">Customer Name</label>
+                <input id="newTicketName" type="text" name="customer_name" class="form-control" required maxlength="120" placeholder="e.g. Ananya Sharma">
+            </div>
+            <div class="col-md-4">
+                <label for="newTicketPhone" class="form-label small fw-semibold">10-Digit Phone</label>
+                <input id="newTicketPhone" type="text" name="customer_phone" class="form-control" required maxlength="20" placeholder="e.g. 9876543210">
+            </div>
+            <div class="col-md-4">
+                <label for="newTicketPriority" class="form-label small fw-semibold">Priority</label>
+                <select id="newTicketPriority" name="priority" class="form-select">
+                    <option value="Low">Low</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="High">High</option>
+                </select>
+            </div>
+            <div class="col-12">
+                <label for="newTicketSubject" class="form-label small fw-semibold">Subject</label>
+                <input id="newTicketSubject" type="text" name="subject" class="form-control" required maxlength="200" placeholder="Short summary of customer issue">
+            </div>
+            <div class="col-12">
+                <label for="newTicketMessage" class="form-label small fw-semibold">Customer Message</label>
+                <textarea id="newTicketMessage" name="message" class="form-control" rows="3" required placeholder="Details shared by customer..."></textarea>
+            </div>
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-caramel">Create Ticket</button>
+                <button type="button" class="btn btn-outline-espresso" data-bs-toggle="collapse" data-bs-target="#newTicketCollapse">Cancel</button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <!-- Clear Draft vs Sent Notice -->
@@ -138,7 +198,7 @@
                             {% endif %}
                         </div>
 
-                        <form method="post" action="{% url 'operations:toggle_ticket_status' t.ticket_id %}">
+                        <form method="post" data-confirm="{% if t.status == 'Open' %}Mark this ticket as resolved?{% else %}Reopen this ticket?{% endif %}" action="{% url 'operations:toggle_ticket_status' t.ticket_id %}">
                             {% csrf_token %}
                             <input type="hidden" name="next" value="{{ request.get_full_path }}">
                             <button type="submit" class="btn btn-outline-espresso btn-sm text-nowrap">

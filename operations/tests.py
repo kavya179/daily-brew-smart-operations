@@ -260,3 +260,44 @@ class SeedAndViewsIntegrationTests(TestCase):
         )
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(resp['Location'], reverse('operations:tickets'))
+
+    def test_create_ticket_and_product_catalog_coverage(self):
+        seed_sample_operations_data(num_orders=1000, reset=True)
+        from operations.services import get_product_catalog_with_stats, get_sales_and_order_analytics
+
+        catalog = get_product_catalog_with_stats()
+        analytics = get_sales_and_order_analytics()
+        self.assertEqual(sum(item['orders_count'] for item in catalog), 1000)
+        self.assertEqual(sum(item['total_revenue'] for item in catalog), analytics['total_revenue'])
+
+        # Valid ticket creation via POST
+        before_count = Ticket.objects.count()
+        some_order = Order.objects.first()
+        create_resp = self.client.post(
+            reverse('operations:create_ticket'),
+            data={
+                'customer_name': some_order.customer_name,
+                'customer_phone': f'+91 {some_order.customer_phone}',
+                'priority': 'High',
+                'subject': 'Need invoice copy',
+                'message': 'Please share GST invoice for my recent order.',
+            },
+        )
+        self.assertEqual(create_resp.status_code, 302)
+        self.assertEqual(Ticket.objects.count(), before_count + 1)
+        newest_ticket = Ticket.objects.order_by('-id').first()
+        self.assertEqual(newest_ticket.customer_phone, some_order.customer_phone)
+        self.assertIsNotNone(newest_ticket.order)
+
+        # Invalid phone rejected cleanly
+        bad_resp = self.client.post(
+            reverse('operations:create_ticket'),
+            data={
+                'customer_name': 'Bad Phone',
+                'customer_phone': '123',
+                'subject': 'Test',
+                'message': 'Test',
+            },
+        )
+        self.assertEqual(bad_resp.status_code, 302)
+        self.assertEqual(Ticket.objects.count(), before_count + 1)

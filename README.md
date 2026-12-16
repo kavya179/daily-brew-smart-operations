@@ -17,23 +17,33 @@
   - Clear setup banner and honest *Local Fallback (Not AI-Generated)* mode when `GEMINI_API_KEY` is absent.
 - **Evaluation Results (`/assistant/evaluation/`)**: Side-by-side display of `eval/results.json` comparing Baseline vs Improved token usage, latency, and deterministic rubric checks.
 - **Order Management (`/orders/`)**: Indexed search by customer phone number (with `+91`/digit normalization), Order ID, or AWB tracking number; newest-first sorting; status and `Delayed (>7d)` filters; pagination (25/page); and empty/error states.
-- **Support Tickets (`/tickets/`)**: Open/Resolved ticket queue, customer's latest order card, automated **`Shipped >7 days ago`** and **`Multiple Open Tickets`** flags, deterministic editable suggested replies (`Packed`, `Shipped`, `Delivered`, `Returned`, `No order`), one-click clipboard copy, and Resolve/Reopen workflow.
+- **Support Tickets (`/tickets/`)**: Clean ticket queue table, collapsible **New Ticket** creation form (`POST /tickets/create/`), Open/Resolved filter and toggle, customer's latest order card, automated **`Shipped >7 days ago`** and **`Multiple Open Tickets`** flags, deterministic editable **draft** replies (`Packed`, `Shipped`, `Delivered`, `Returned`, `No order`) clearly distinguished from sent messages, and one-click clipboard copy.
+- **Products (`/products/`), Knowledge Base (`/assistant/kb/`), & Settings (`/settings/`)**: Searchable 8-item product catalog with live SQLite order/revenue totals, 16-entry KB explorer, and live workspace configuration summary.
 
 ---
 
 ## 3. Technology Stack
 - **Backend:** Python 3.13, Django 6.1
 - **Database:** SQLite (`db.sqlite3`) via Django ORM
-- **Frontend:** Django Templates, HTML5, CSS3 (`static/css/styles.css`), Bootstrap 5.3 (CDN), Bootstrap Icons (CDN), vanilla JavaScript
+- **Frontend:** Django Templates, HTML5, CSS3 (`static/css/styles.css`), Bootstrap 5.3 (CDN), Lucide Icons (CDN), Chart.js 4 (CDN), Google Fonts (`Playfair Display` & `Inter`), vanilla JavaScript
 - **AI Integration:** Google Gemini REST API via `requests` (no heavy SDK abstractions)
 - **Configuration:** `python-dotenv` loading `.env`
 
 ---
 
-## 4. Installation and Run Commands (Windows PowerShell)
+## 4. Prerequisites & 5-Minute Setup (Windows PowerShell)
+
+### Prerequisites
+- Python 3.10+ (tested on Python 3.13.7) and `pip`
+- Git
+- *(Optional)* A Google AI Studio `GEMINI_API_KEY` (the app works locally in deterministic fallback mode without a key)
+
+### Quick Installation & Run Commands (< 5 Minutes)
+
+> **Important:** Apply migrations before opening `http://127.0.0.1:8000/`. If migrations are skipped, Django can start successfully but the dashboard will fail with `no such table: operations_order`.
 
 ```powershell
-# 1. (Optional) Create and activate a virtual environment
+# 1. Create and activate a virtual environment
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
@@ -49,13 +59,18 @@ python manage.py migrate
 # 5. Seed 1,000 realistic sample orders and 28 sample support tickets
 python manage.py seed_operations_data
 
-# 6. Verify configuration and run all tests
+# 6. Verify configuration and run all 22 automated tests
 python manage.py check
 python manage.py test
 
-# 7. Start the development server
+# 7. Run the 15-question Part B evaluation (optional; saves eval/results.json & .csv)
+python eval/run_eval.py
+
+# 8. Start the development server
 python manage.py runserver
 ```
+
+*(If PowerShell blocks `Activate.ps1`, invoke `.\.venv\Scripts\python.exe` directly instead of `python`.)*
 
 Open `http://127.0.0.1:8000/` in your browser.
 
@@ -124,8 +139,8 @@ The table below reports the **actual observed output** saved in `eval/results.js
 | --- | --- | --- |
 | Questions Evaluated | 15 | 15 |
 | Avg Input Tokens | 1,645.27 *(15/15 actual)* | 320.87 *(10/15 actual, 5/15 deterministic estimated)* |
-| Avg Output Tokens | 82.4 *(15/15 actual)* | 129.07 *(10/15 actual, 5/15 deterministic estimated)* |
-| Avg Latency | 5,213.46 ms | 3,507.48 ms |
+| Avg Output Tokens | 79.47 *(15/15 actual)* | 131.07 *(10/15 actual, 5/15 deterministic estimated)* |
+| Avg Latency | 5,610.63 ms | 4,420.59 ms |
 | Actual Gemini Token Runs | 15 / 15 | 10 / 15 *(4 safety rules + 1 out-of-KB threshold gate)* |
 | Deterministic Rubric Checks Passed | 14 / 15 | 15 / 15 |
 | Est. Cost / 1,000 Questions (USD) | Not calculated *(prices not configured)* | Not calculated *(prices not configured)* |
@@ -137,34 +152,35 @@ The table below reports the **actual observed output** saved in `eval/results.js
 
 ---
 
-## 9. Token and Cost Calculation Methodology
+## 9. Token, Cost & Budget Audit Methodology
 - **Actual Tokens:** When the Gemini API responds, `assistant/gemini_client.py` reads `usageMetadata.promptTokenCount` and `usageMetadata.candidatesTokenCount` directly and marks `token_source = "actual"`.
 - **Estimated Tokens (Fallback Only):** When `GEMINI_API_KEY` is not configured or API metadata is unavailable, `estimate_tokens()` uses a transparent `round(len(text) / 4)` heuristic and marks `token_source = "estimated"`.
 - **Cost per 1,000 Questions:** Never hardcoded or guessed. `eval/run_eval.py` requires user-supplied `--input-price-per-1m` and `--output-price-per-1m` (or `EVAL_INPUT_PRICE_PER_1M` / `EVAL_OUTPUT_PRICE_PER_1M`):
   $$\text{Cost per 1,000} = \left(\frac{\text{Avg Input Tokens}}{1{,}000{,}000} \times P_{\text{in}} + \frac{\text{Avg Output Tokens}}{1{,}000{,}000} \times P_{\text{out}}\right) \times 1{,}000$$
+- **₹200 Assignment Budget Audit:** Latest `eval/results.json` recorded `24,679` Baseline + `4,703` Improved actual input tokens and `1,192` Baseline + `1,323` Improved actual output tokens (`25` live Gemini calls), plus `1` logged SQLite `ChatMessage` (`555` in / `135` out). Because local code has no access to Google AI Studio/Cloud billing invoices (Free Tier vs. Pay-As-You-Go), actual billed INR spend is **not verifiable from local logs alone** and requires checking the developer's Google AI Studio billing dashboard.
 
 ---
 
 ## 10. Screenshots
-Captured application screenshots are stored in `screenshots/`:
-- `screenshots/01-overview-dashboard.png` – Overview page (`/`) showing KPI cards, Recent Orders, and Open Tickets preview.
-- `screenshots/02-brew-buddy-chat.png` – Brew Buddy AI (`/assistant/`) showing live Gemini response, KB doc chips, and actual token badges.
-- `screenshots/03-orders-search.png` – Order Management (`/orders/`) showing `Shipped >7d ago` delayed filter and results.
-- `screenshots/04-support-tickets.png` – Support Tickets (`/tickets/`) showing latest order lookup, flags, and editable suggested reply draft.
-- `screenshots/05-evaluation-results.png` – Evaluation Results (`/assistant/evaluation/`) showing Baseline vs Improved comparison.
+Application screenshots are stored in `screenshots/`:
+- `screenshots/01-overview-dashboard.png` – Redesigned Dashboard (`/`) showing hero banner, KPI cards, and 14-day sales/orders charts.
+- `screenshots/02-brew-buddy-chat.png` – Redesigned Ask Brew Buddy (`/assistant/`) showing live Gemini response and KB doc badges.
+- `screenshots/03-orders-search.png` – Order Management (`/orders/`) showing `Shipped >7d ago` delayed filter *(captured on earlier theme)*.
+- `screenshots/04-support-tickets.png` – Support Tickets (`/tickets/`) showing latest order lookup, flags, and editable reply draft *(captured on earlier theme)*.
+- `screenshots/05-evaluation-results.png` – Analytics / Evaluation Results (`/assistant/evaluation/`) showing Baseline vs Improved comparison *(captured on earlier theme)*.
 
 ---
 
-## 11. Limitations
-- **No Email/SMS Sending Integration:** Support ticket suggested replies are deterministic **drafts** copied via clipboard for manual sending; the platform does not automatically dispatch emails or SMS messages (Django uses `console.EmailBackend`).
-- **Ticket Creation Scope:** Sample tickets are created by `seed_operations_data` or via Django Admin (`/admin/`); there is no customer-facing ticket submission form in the UI.
+## 11. Known Limitations
+- **No Email/SMS Sending Integration:** Support ticket suggested replies are deterministic **drafts** copied via clipboard for manual sending; the platform does not automatically dispatch emails or SMS messages.
+- **No Staff Login Gate on Operations Views:** `/admin/` requires authentication, while `/`, `/orders/`, `/products/`, `/tickets/`, `/settings/`, and `/assistant/evaluation/` do not yet enforce `@login_required` to keep demo evaluation frictionless.
 - **Keyword Retrieval vs. Semantic Embeddings:** `assistant/kb_loader.py` uses fast zero-dependency keyword, singularization, and Hinglish synonym scoring rather than vector embeddings; phrasing far outside the synonym list may score lower.
-- **Session-Scoped Chat & No Staff Auth Gate:** `ChatMessage` is scoped by Django session key, and operations views do not yet enforce staff login (`@login_required`) to keep demo evaluation frictionless.
 - **Single-Node SQLite:** Suitable for local/demo concurrency; high-concurrency multi-agent production traffic requires PostgreSQL.
 
 ---
 
-## 12. Future Improvements
-- Add staff authentication and role-based access control (`@login_required`) for Part C views.
-- Add hybrid retrieval (BM25 + embeddings) and automated live-API CI evaluation runs when secrets are configured.
-- Support creating new `Ticket` records directly from the Orders page or Brew Buddy escalation button, and add CSV export for delayed shipments.
+## 12. What I Would Improve With Another Week of Development
+- Add staff authentication, `@login_required`, and role-based permissions across all `operations` and `analytics` views.
+- Integrate a real transactional email provider (e.g., SMTP / SendGrid) with explicit "Send Reply" confirmation and delivery audit logs on `Ticket`.
+- Add hybrid retrieval (BM25 + embeddings) and automated CI evaluation runs when API keys are supplied via secrets.
+- Add CSV export for delayed shipments and refresh all screenshots (`03`–`05`) automatically via Playwright in CI.

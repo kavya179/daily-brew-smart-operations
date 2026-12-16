@@ -1,0 +1,128 @@
+commit 6b24840dee4120e66b46412df668f4971cb6141b
+Author: kavya179 <kavyaparmar17906@gmail.com>
+Date:   Wed Dec 16 15:37:40 2026 +0530
+
+    improve the UI and ai chat
+
+ AI_NOTES.md                                     |  43 +--
+ README.md                                       |  54 +--
+ assistant/gemini_client.py                      |   4 +
+ assistant/improved.py                           | 256 +++++++++++--
+ assistant/kb_loader.py                          |  47 ++-
+ assistant/safety.py                             |  46 +++
+ assistant/templates/assistant/chat.html         | 135 ++++---
+ assistant/templates/assistant/eval_results.html | 116 ++++--
+ assistant/templates/assistant/kb.html           |  74 ++++
+ assistant/tests.py                              |  82 ++++-
+ assistant/urls.py                               |   1 +
+ assistant/views.py                              |  45 ++-
+ daily_brew/settings.py                          |   1 +
+ eval/results.csv                                | 170 +++++----
+ eval/results.json                               | 294 +++++++--------
+ kb/01_cold_brew_storage.json                    |   2 +-
+ kb/03_cold_brew_recipe.json                     |   2 +-
+ kb/07_product_catalog_cold_brew.json            |   2 +-
+ kb/08_product_catalog_beans.json                |   2 +-
+ operations/context_processors.py                |  38 ++
+ operations/services.py                          | 143 +++++++-
+ operations/templates/operations/dashboard.html  | 289 +++++++++++----
+ operations/templates/operations/orders.html     |  41 ++-
+ operations/templates/operations/products.html   |  83 +++++
+ operations/templates/operations/settings.html   |  72 ++++
+ operations/templates/operations/tickets.html    | 112 ++++--
+ operations/urls.py                              |   2 +
+ operations/views.py                             |  44 ++-
+ screenshots/01-overview-dashboard.png           | Bin 0 -> 149809 bytes
+ screenshots/02-brew-buddy-chat.png              | Bin 0 -> 194885 bytes
+ screenshots/03-orders-search.png                | Bin 0 -> 151196 bytes
+ screenshots/04-support-tickets.png              | Bin 0 -> 147947 bytes
+ screenshots/05-evaluation-results.png           | Bin 0 -> 145301 bytes
+ static/css/styles.css                           | 455 ++++++++++++++++++------
+ static/js/main.js                               |   6 +-
+ templates/base.html                             | 180 +++++++---
+ 36 files changed, 2178 insertions(+), 663 deletions(-)
+
+commit 6a48c81d64e4fd011d165a22c31b3b9aabebbb1f
+Author: kavya179 <kavyaparmar17906@gmail.com>
+Date:   Wed Dec 16 12:41:41 2026 +0530
+
+    version 1
+
+ .env.example                                       |  13 +
+ AGENTS.md                                          |  96 ++++
+ AI_NOTES.md                                        |  47 ++
+ README.md                                          | 162 ++++++
+ assistant/__init__.py                              |   0
+ assistant/admin.py                                 |  24 +
+ assistant/apps.py                                  |   5 +
+ assistant/baseline.py                              | 118 ++++
+ assistant/gemini_client.py                         | 161 ++++++
+ assistant/improved.py                              | 214 +++++++
+ assistant/kb_loader.py                             | 151 +++++
+ assistant/migrations/0001_initial.py               |  35 ++
+ assistant/migrations/__init__.py                   |   0
+ assistant/models.py                                |  31 +
+ assistant/safety.py                                | 120 ++++
+ assistant/templates/assistant/chat.html            | 324 +++++++++++
+ assistant/templates/assistant/eval_results.html    | 191 +++++++
+ assistant/tests.py                                 | 188 ++++++
+ assistant/urls.py                                  |  14 +
+ assistant/views.py                                 | 171 ++++++
+ daily_brew/__init__.py                             |   0
+ daily_brew/asgi.py                                 |  16 +
+ daily_brew/settings.py                             | 151 +++++
+ daily_brew/urls.py                                 |  13 +
+ daily_brew/wsgi.py                                 |  16 +
+ eval/expected.md                                   |  99 ++++
+ eval/questions.txt                                 |  15 +
+ eval/results.csv                                   | 124 ++++
+ eval/results.json                                  | 633 +++++++++++++++++++++
+ eval/run_eval.py                                   | 277 +++++++++
+ kb/01_cold_brew_storage.json                       |   7 +
+ kb/02_beans_storage.json                           |   7 +
+ kb/03_cold_brew_recipe.json                        |   7 +
+ kb/04_medical_safety_disclaimer.json               |   7 +
+ kb/05_caffeine_content.json                        |   7 +
+ kb/06_shipping_and_delivery.json                   |   7 +
+ kb/07_product_catalog_cold_brew.json               |   7 +
+ kb/08_product_catalog_beans.json                   |   7 +
+ kb/09_offers_and_subscriptions.json                |   7 +
+ kb/10_french_press_and_pourover_brewing.json       |   7 +
+ kb/11_order_tracking_and_delays.json               |   7 +
+ kb/12_returns_refunds_damaged_items.json           |   7 +
+ kb/13_allergens_and_ingredients.json               |   7 +
+ kb/14_cancellations_and_address_changes.json       |   7 +
+ kb/15_wholesale_and_office_pantry.json             |   7 +
+ kb/16_store_hours_and_support_channels.json        |   7 +
+ manage.py                                          |  22 +
+ operations/__init__.py                             |   0
+ operations/admin.py                                |  36 ++
+ operations/apps.py                                 |   5 +
+ .../management/commands/seed_operations_data.py    |  50 ++
+ operations/migrations/0001_initial.py              |  60 ++
+ operations/migrations/__init__.py                  |   0
+ operations/models.py                               | 120 ++++
+ operations/seed_data.py                            | 333 +++++++++++
+ operations/services.py                             | 247 ++++++++
+ operations/templates/operations/dashboard.html     | 264 +++++++++
+ operations/templates/operations/orders.html        | 178 ++++++
+ operations/templates/operations/tickets.html       | 233 ++++++++
+ operations/tests.py                                | 262 +++++++++
+ operations/urls.py                                 |  18 +
+ operations/views.py                                | 167 ++++++
+ requirements.txt                                   |   3 +
+ screenshots/.gitkeep                               |   1 +
+ static/css/styles.css                              | 311 ++++++++++
+ static/js/main.js                                  |  32 ++
+ templates/base.html                                | 146 +++++
+ templates/includes/pagination.html                 |  30 +
+ 68 files changed, 6039 insertions(+)
+
+commit e42a08d5a35f4ae46acf5cf6cb69813d6c2ee42b
+Author: Kavya parmar <kavyaparmar17906@gmail.com>
+Date:   Wed Dec 16 11:09:46 2026 +0530
+
+    Initial commit
+
+ .gitignore | 223 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 223 insertions(+)

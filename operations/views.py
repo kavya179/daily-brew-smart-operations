@@ -72,7 +72,7 @@ def products_view(request):
             'products': products,
             'query': query,
             'category': category,
-            'categories': ['Cold Brew', 'Roasted & Instant'],
+            'categories': ['Cold Brew', 'Roasted & Instant', 'Combos'],
         },
     )
 
@@ -154,12 +154,16 @@ def tickets_view(request):
     """
     status_filter = (request.GET.get('status') or Ticket.STATUS_OPEN).strip()
     query = (request.GET.get('q') or '').strip()
+    search_error = ''
 
     tickets_qs = Ticket.objects.all()
     if status_filter in (Ticket.STATUS_OPEN, Ticket.STATUS_RESOLVED):
         tickets_qs = tickets_qs.filter(status=status_filter)
 
-    if query:
+    if len(query) > 64:
+        search_error = 'Search query is too long (maximum 64 characters).'
+        tickets_qs = Ticket.objects.none()
+    elif query:
         phone_candidates = normalize_phone_candidates(query)
         tickets_qs = tickets_qs.filter(
             Q(ticket_id__iexact=query)
@@ -186,9 +190,65 @@ def tickets_view(request):
             'total_matching': paginator.count,
             'status_filter': status_filter,
             'query': query,
+            'search_error': search_error,
             'extra_query': extra_query,
         },
     )
+
+
+@require_POST
+def create_ticket_view(request):
+    """Create a new customer support ticket from the Support Tickets workspace."""
+    customer_name = (request.POST.get('customer_name') or '').strip()
+    raw_phone = (request.POST.get('customer_phone') or '').strip()
+    subject = (request.POST.get('subject') or '').strip()
+    message_text = (request.POST.get('message') or '').strip()
+    priority = (request.POST.get('priority') or 'Medium').strip()
+
+    if priority not in ('Low', 'Medium', 'High'):
+        priority = 'Medium'
+
+    phone_digits = ''.join(ch for ch in raw_phone if ch.isdigit())
+    if len(phone_digits) == 12 and phone_digits.startswith('91'):
+        phone_digits = phone_digits[2:]
+    elif len(phone_digits) == 11 and phone_digits.startswith('0'):
+        phone_digits = phone_digits[1:]
+
+    if not customer_name or len(phone_digits) != 10 or not subject or not message_text:
+        messages.error(
+            request,
+            'Please provide customer name, a valid 10-digit phone number, subject, and message.',
+        )
+        return redirect('operations:tickets')
+
+    # Generate next sequential TKT-XXXX identifier safely
+    last_ticket = Ticket.objects.order_by('-id').first()
+    next_num = 5001
+    if last_ticket and last_ticket.ticket_id.startswith('TKT-'):
+        try:
+            next_num = max(next_num, int(last_ticket.ticket_id.split('-', 1)[1]) + 1)
+        except ValueError:
+            next_num = 5001 + Ticket.objects.count()
+    else:
+        next_num = 5001 + Ticket.objects.count()
+
+    while Ticket.objects.filter(ticket_id=f'TKT-{next_num}').exists():
+        next_num += 1
+
+    latest_order = Order.objects.filter(customer_phone=phone_digits).order_by('-created_at', '-id').first()
+
+    created = Ticket.objects.create(
+        ticket_id=f'TKT-{next_num}',
+        customer_name=customer_name[:120],
+        customer_phone=phone_digits,
+        subject=subject[:200],
+        message=message_text,
+        status=Ticket.STATUS_OPEN,
+        priority=priority,
+        order=latest_order,
+    )
+    messages.success(request, f'Support ticket {created.ticket_id} created.')
+    return redirect('operations:tickets')
 
 
 @require_POST

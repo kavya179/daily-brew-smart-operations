@@ -353,6 +353,15 @@ CATALOG_ITEMS = [
         'description': 'Freeze-dried 100% Arabica crystals for quick hot or iced coffee.',
         'match_prefix': 'Classic Instant Arabica',
     },
+    {
+        'sku': 'CB-CMB-799',
+        'name': 'Starter Tasting Combo (Cold Brew + Roast 250g)',
+        'category': 'Combos',
+        'price': 799,
+        'caffeine': 'Cold Brew + Medium Roast',
+        'description': 'Bundle pairing Daily Brew Cold Brew bottles with a 250g bag of freshly roasted Coorg Estate Arabica.',
+        'match_prefix': 'Starter Tasting Combo',
+    },
 ]
 
 

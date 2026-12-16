@@ -11,6 +11,7 @@ urlpatterns = [
     path('orders/', views.orders_view, name='orders'),
     path('products/', views.products_view, name='products'),
     path('tickets/', views.tickets_view, name='tickets'),
+    path('tickets/create/', views.create_ticket_view, name='create_ticket'),
     path('settings/', views.settings_view, name='settings'),
     path(
         'tickets/<str:ticket_id>/toggle/',

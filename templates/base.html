@@ -18,6 +18,7 @@
     {% block extra_css %}{% endblock %}
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <div class="app-shell d-flex">
         <!-- Mobile Sidebar Backdrop -->
         <div id="sidebarBackdrop" class="sidebar-backdrop d-lg-none" aria-hidden="true"></div>
@@ -31,7 +32,7 @@
                     </span>
                     <div>
                         <span class="brand-title d-block">Brew Buddy</span>
-                        <span class="brand-subtitle d-block">Daily Brew SaaS</span>
+                        <span class="brand-subtitle d-block">Your Daily Coffee Companion</span>
                     </div>
                 </a>
                 <button id="sidebarCloseBtn" class="btn btn-sm btn-link text-light d-lg-none p-1" type="button" aria-label="Close navigation">
@@ -217,7 +218,8 @@
             {% endif %}
 
             <!-- Page Body -->
-            <main class="app-content flex-grow-1 p-3 p-lg-4">
+            <main id="main-content" class="app-content flex-grow-1 p-3 p-lg-4">
+                {% block page_intro %}{% endblock %}
                 {% block content %}{% endblock %}
             </main>
 

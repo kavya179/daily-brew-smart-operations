@@ -4,6 +4,14 @@
 {% block breadcrumb %}Orders{% endblock %}
 {% block page_title %}Order Management{% endblock %}
 
+{% block page_intro %}
+<section class="page-intro" aria-labelledby="orders-intro-title">
+    <div class="eyebrow">Operations / Fulfillment</div>
+    <h2 id="orders-intro-title">Every order, at a glance.</h2>
+    <p>Search by phone, Order ID, or AWB, then focus on the records that need attention. Results stay newest-first and come directly from SQLite.</p>
+</section>
+{% endblock %}
+
 {% block content %}
 <!-- Search & Filter Toolbar -->
 <div class="db-card p-3 mb-4">
