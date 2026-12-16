@@ -1,0 +1,324 @@
+{% extends 'base.html' %}
+
+{% block title %}Brew Buddy AI – Daily Brew{% endblock %}
+{% block page_title %}Brew Buddy AI Customer Assistant{% endblock %}
+{% block page_subtitle %}Part B – Grounded coffee support powered by Gemini API &amp; KB retrieval{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Left Column: Chat Panel -->
+    <div class="col-lg-8">
+        <!-- Gemini Configuration Status Banner -->
+        {% if gemini_configured %}
+            <div class="alert alert-success d-flex align-items-center justify-content-between mb-3" role="status">
+                <div>
+                    <i class="bi bi-check-circle-fill me-2"></i>
+                    <strong>Gemini API Connected</strong> &ndash; Model: <code>{{ gemini_model }}</code>
+                </div>
+                <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">
+                    {{ kb_count }} KB Docs Loaded
+                </span>
+            </div>
+        {% else %}
+            <div class="alert alert-warning mb-3" role="status">
+                <div class="d-flex align-items-start gap-2">
+                    <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+                    <div>
+                        <strong>Gemini API Key Not Configured &ndash; Deterministic Local Fallback Active</strong>
+                        <p class="mb-1 small">
+                            Responses below are generated deterministically from the local knowledge base and safety rules
+                            (<strong>not AI-generated</strong>). To enable live Gemini responses:
+                        </p>
+                        <ol class="mb-0 small ps-3">
+                            <li>Copy <code>.env.example</code> to <code>.env</code> in the project root.</li>
+                            <li>Set <code>GEMINI_API_KEY=your_real_api_key</code> (and optional <code>GEMINI_MODEL={{ gemini_model }}</code>).</li>
+                            <li>Restart <code>python manage.py runserver</code>.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Chat Card -->
+        <div class="db-card">
+            <div class="db-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-cup-hot-fill text-warning"></i>
+                    <span>Chat with Brew Buddy</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <label for="assistantMode" class="small text-muted mb-0">Mode:</label>
+                    <select id="assistantMode" class="form-select form-select-sm w-auto" aria-label="Assistant mode">
+                        <option value="improved" selected>Improved (Top 2-3 KB + Safety)</option>
+                        <option value="baseline">Baseline (Full KB Prompt)</option>
+                    </select>
+                    <button id="clearChatBtn" type="button" class="btn btn-outline-espresso btn-sm">
+                        <i class="bi bi-trash3 me-1"></i>Clear
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-3">
+                <!-- Error Banner -->
+                <div id="chatErrorAlert" class="alert alert-danger d-none mb-3" role="alert"></div>
+
+                <!-- Message History -->
+                <div id="chatWindow" class="chat-window mb-3">
+                    {% if not chat_messages %}
+                        <div id="emptyChatHint" class="text-center text-muted py-5">
+                            <i class="bi bi-chat-square-text fs-2 d-block mb-2"></i>
+                            <p class="mb-1 fw-semibold">Ask Brew Buddy anything about Daily Brew</p>
+                            <p class="small mb-0">Try brewing recipes, storage guidelines, caffeine content, offers, or order delays.</p>
+                        </div>
+                    {% else %}
+                        {% for msg in chat_messages %}
+                            <div class="mb-3 d-flex flex-column {% if msg.role == 'user' %}align-items-end{% else %}align-items-start{% endif %}">
+                                <div class="chat-bubble {% if msg.role == 'user' %}chat-bubble-user{% else %}chat-bubble-assistant{% endif %}">{{ msg.content }}</div>
+                                {% if msg.role == 'assistant' %}
+                                    <div class="chat-meta mt-1 d-flex flex-wrap gap-2 align-items-center">
+                                        {% if msg.is_ai_generated %}
+                                            <span class="badge bg-success-subtle text-success-emphasis border">Gemini AI</span>
+                                        {% elif msg.source == 'safety_rule' %}
+                                            <span class="badge bg-info-subtle text-info-emphasis border">Safety Policy (Deterministic)</span>
+                                        {% else %}
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border">Local Fallback (Not AI)</span>
+                                        {% endif %}
+                                        <span>Mode: {{ msg.mode }}</span>
+                                        <span>Docs: {{ msg.retrieved_kb_ids|length }}</span>
+                                        <span>Tokens: {{ msg.input_tokens }} in / {{ msg.output_tokens }} out ({{ msg.token_source }})</span>
+                                        <span>{{ msg.latency_ms|floatformat:0 }} ms</span>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <!-- Loading Indicator -->
+                <div id="chatLoading" class="d-none align-items-center gap-2 text-muted small mb-2">
+                    <div class="spinner-border spinner-border-sm text-warning" role="status" aria-hidden="true"></div>
+                    <span>Brew Buddy is checking the knowledge base and preparing a reply...</span>
+                </div>
+
+                <!-- Input Form -->
+                <form id="chatForm" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <input
+                        id="questionInput"
+                        type="text"
+                        class="form-control"
+                        placeholder="Ask about cold brew recipe, storage, caffeine, pregnancy safety, or order status..."
+                        maxlength="1000"
+                        required
+                        autocomplete="off"
+                    >
+                    <button id="sendBtn" type="submit" class="btn btn-caramel px-4">
+                        <i class="bi bi-send-fill me-1"></i>Send
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Quick Prompts & Architecture Info -->
+    <div class="col-lg-4">
+        <div class="db-card p-3 mb-3">
+            <h2 class="h6 fw-bold mb-2">
+                <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Quick Test Questions
+            </h2>
+            <p class="small text-muted mb-2">Click any sample prompt to test retrieval, safety rules, or Hinglish support:</p>
+            <div class="d-flex flex-wrap gap-2">
+                {% for prompt in sample_questions %}
+                    <button type="button" class="sample-chip" data-question="{{ prompt }}">{{ prompt }}</button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="db-card p-3">
+            <h2 class="h6 fw-bold mb-2">
+                <i class="bi bi-shield-check text-success me-1"></i>How Brew Buddy Works
+            </h2>
+            <ul class="small text-muted ps-3 mb-0">
+                <li class="mb-1"><strong>Improved Mode:</strong> Runs safety guardrails first, then retrieves only the top 2&ndash;3 matching entries from <code>/kb</code> ({{ kb_count }} docs total).</li>
+                <li class="mb-1"><strong>Baseline Mode:</strong> Sends all {{ kb_count }} KB documents in every prompt for token &amp; cost benchmarking.</li>
+                <li class="mb-1"><strong>Safety Rules:</strong> Pregnancy, heart, and medication questions always refer to a doctor; off-topic queries (e.g. IPL) are politely declined.</li>
+                <li><strong>Honest Labeling:</strong> Token counts display whether they are <em>actual</em> (from Gemini) or <em>estimated</em> (local fallback).</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const chatWindow = document.getElementById('chatWindow');
+    const chatForm = document.getElementById('chatForm');
+    const questionInput = document.getElementById('questionInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const clearChatBtn = document.getElementById('clearChatBtn');
+    const modeSelect = document.getElementById('assistantMode');
+    const loadingEl = document.getElementById('chatLoading');
+    const errorAlert = document.getElementById('chatErrorAlert');
+
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    const scrollToBottom = () => {
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    };
+    scrollToBottom();
+
+    const showError = (msg) => {
+        errorAlert.textContent = msg;
+        errorAlert.classList.remove('d-none');
+    };
+
+    const hideError = () => {
+        errorAlert.classList.add('d-none');
+        errorAlert.textContent = '';
+    };
+
+    const appendUserMessage = (text) => {
+        const emptyHint = document.getElementById('emptyChatHint');
+        if (emptyHint) emptyHint.remove();
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'mb-3 d-flex flex-column align-items-end';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'chat-bubble chat-bubble-user';
+        bubble.textContent = text;
+
+        wrapper.appendChild(bubble);
+        chatWindow.appendChild(wrapper);
+        scrollToBottom();
+    };
+
+    const appendAssistantMessage = (data) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'mb-3 d-flex flex-column align-items-start';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'chat-bubble chat-bubble-assistant';
+        bubble.textContent = data.answer;
+
+        const meta = document.createElement('div');
+        meta.className = 'chat-meta mt-1 d-flex flex-wrap gap-2 align-items-center';
+
+        const badge = document.createElement('span');
+        if (data.is_ai_generated) {
+            badge.className = 'badge bg-success-subtle text-success-emphasis border';
+            badge.textContent = 'Gemini AI';
+        } else if (data.source === 'safety_rule') {
+            badge.className = 'badge bg-info-subtle text-info-emphasis border';
+            badge.textContent = 'Safety Policy (Deterministic)';
+        } else {
+            badge.className = 'badge bg-warning-subtle text-warning-emphasis border';
+            badge.textContent = 'Local Fallback (Not AI)';
+        }
+        meta.appendChild(badge);
+
+        const docsLabel = (data.retrieved_kb_ids && data.retrieved_kb_ids.length)
+            ? data.retrieved_kb_ids.join(', ')
+            : 'none';
+
+        const details = [
+            `Mode: ${data.mode}`,
+            `Docs (${data.retrieved_kb_count}): ${docsLabel}`,
+            `Tokens: ${data.input_tokens} in / ${data.output_tokens} out (${data.token_source})`,
+            `${Math.round(data.latency_ms)} ms`,
+        ];
+
+        details.forEach((item) => {
+            const span = document.createElement('span');
+            span.textContent = item;
+            meta.appendChild(span);
+        });
+
+        wrapper.appendChild(bubble);
+        wrapper.appendChild(meta);
+        chatWindow.appendChild(wrapper);
+        scrollToBottom();
+    };
+
+    chatForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        hideError();
+
+        const question = questionInput.value.trim();
+        if (!question) {
+            showError('Please enter a question before sending.');
+            return;
+        }
+
+        appendUserMessage(question);
+        questionInput.value = '';
+        sendBtn.disabled = true;
+        questionInput.disabled = true;
+        loadingEl.classList.remove('d-none');
+        loadingEl.classList.add('d-flex');
+
+        try {
+            const response = await fetch("{% url 'assistant:chat_api' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken,
+                },
+                body: JSON.stringify({
+                    question,
+                    mode: modeSelect.value,
+                }),
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                showError(data.error || 'Unable to process your question right now.');
+                return;
+            }
+
+            appendAssistantMessage(data);
+        } catch (err) {
+            showError('Network error while contacting Brew Buddy. Please check the server and try again.');
+        } finally {
+            sendBtn.disabled = false;
+            questionInput.disabled = false;
+            loadingEl.classList.add('d-none');
+            loadingEl.classList.remove('d-flex');
+            questionInput.focus();
+        }
+    });
+
+    clearChatBtn.addEventListener('click', async () => {
+        hideError();
+        try {
+            const response = await fetch("{% url 'assistant:clear_api' %}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                },
+            });
+            if (response.ok) {
+                chatWindow.innerHTML = `
+                    <div id="emptyChatHint" class="text-center text-muted py-5">
+                        <i class="bi bi-chat-square-text fs-2 d-block mb-2"></i>
+                        <p class="mb-1 fw-semibold">Chat cleared. Ask Brew Buddy a new question!</p>
+                    </div>
+                `;
+            } else {
+                showError('Could not clear chat history.');
+            }
+        } catch (err) {
+            showError('Network error while clearing chat history.');
+        }
+    });
+
+    document.querySelectorAll('.sample-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            questionInput.value = chip.dataset.question || '';
+            questionInput.focus();
+        });
+    });
+});
+</script>
+{% endblock %}

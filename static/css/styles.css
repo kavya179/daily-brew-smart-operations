@@ -1,0 +1,311 @@
+/* Daily Brew – Smart Operations Platform
+ * Coffee-inspired SaaS palette: Warm Cream, Dark Espresso Brown, Muted Caramel Orange
+ */
+
+:root {
+    --db-cream: #FAF6F0;
+    --db-latte: #F2E9DC;
+    --db-surface: #FFFFFF;
+    --db-border: #E5DACB;
+
+    --db-espresso: #2B1A12;
+    --db-roast: #3D261A;
+    --db-mocha: #6D584B;
+
+    --db-caramel: #D97736;
+    --db-caramel-hover: #BF6326;
+    --db-caramel-soft: #FCEEE3;
+
+    --db-sidebar-width: 260px;
+    --db-topbar-height: 68px;
+}
+
+body {
+    background-color: var(--db-cream);
+    color: var(--db-espresso);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+}
+
+/* Layout Shell */
+.app-shell {
+    min-height: 100vh;
+}
+
+.app-sidebar {
+    width: var(--db-sidebar-width);
+    flex-shrink: 0;
+    background-color: var(--db-espresso);
+    color: #F7EFE6;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    z-index: 1045;
+}
+
+.sidebar-brand {
+    height: var(--db-topbar-height);
+    padding: 0 1.25rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background-color: var(--db-caramel);
+    color: #FFFFFF;
+    font-size: 1.15rem;
+}
+
+.brand-title {
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: #FFFFFF;
+    line-height: 1.2;
+}
+
+.brand-subtitle {
+    font-size: 0.72rem;
+    color: #CBB8A6;
+    letter-spacing: 0.03em;
+}
+
+.nav-section-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #A99280;
+    font-weight: 600;
+    padding: 0 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.62rem 0.85rem;
+    border-radius: 8px;
+    color: #E7DBD0;
+    font-size: 0.92rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-link:hover {
+    background-color: var(--db-roast);
+    color: #FFFFFF;
+}
+
+.sidebar-link.active {
+    background-color: var(--db-caramel);
+    color: #FFFFFF;
+}
+
+.sidebar-link-muted {
+    color: #BFAEA0;
+    font-size: 0.86rem;
+}
+
+.sidebar-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Main Content & Topbar */
+.app-main {
+    min-width: 0;
+}
+
+.app-topbar {
+    height: var(--db-topbar-height);
+    background-color: var(--db-surface);
+    border-bottom: 1px solid var(--db-border);
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.topbar-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--db-espresso);
+}
+
+.topbar-subtitle {
+    font-size: 0.8rem;
+    color: var(--db-mocha);
+}
+
+.app-footer {
+    border-top: 1px solid var(--db-border);
+    background-color: var(--db-surface);
+}
+
+/* Dashboard Cards & Surfaces */
+.db-card {
+    background-color: var(--db-surface);
+    border: 1px solid var(--db-border);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(43, 26, 18, 0.05);
+}
+
+.db-card-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--db-border);
+    font-weight: 600;
+    color: var(--db-espresso);
+}
+
+.db-stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background-color: var(--db-caramel-soft);
+    color: var(--db-caramel);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+}
+
+/* Buttons & Badges */
+.btn-caramel {
+    background-color: var(--db-caramel);
+    border-color: var(--db-caramel);
+    color: #FFFFFF;
+    font-weight: 500;
+}
+
+.btn-caramel:hover,
+.btn-caramel:focus {
+    background-color: var(--db-caramel-hover);
+    border-color: var(--db-caramel-hover);
+    color: #FFFFFF;
+}
+
+.btn-outline-espresso {
+    border-color: var(--db-border);
+    color: var(--db-espresso);
+    background-color: var(--db-surface);
+    font-weight: 500;
+}
+
+.btn-outline-espresso:hover {
+    background-color: var(--db-latte);
+    border-color: var(--db-mocha);
+    color: var(--db-espresso);
+}
+
+.badge-coffee {
+    background-color: var(--db-latte);
+    color: var(--db-roast);
+    border: 1px solid var(--db-border);
+    border-radius: 999px;
+    padding: 0.32rem 0.75rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+/* Clean Tables */
+.db-table {
+    margin-bottom: 0;
+}
+
+.db-table thead th {
+    background-color: var(--db-cream);
+    color: var(--db-mocha);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 700;
+    border-bottom: 1px solid var(--db-border);
+    padding: 0.75rem 1rem;
+}
+
+.db-table tbody td {
+    padding: 0.85rem 1rem;
+    vertical-align: middle;
+    border-color: var(--db-border);
+}
+
+/* Responsive Mobile Sidebar Drawer */
+.sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(43, 26, 18, 0.45);
+    z-index: 1040;
+}
+
+.sidebar-backdrop.show {
+    display: block;
+}
+
+@media (max-width: 991.98px) {
+    .app-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease-in-out;
+    }
+
+    .app-sidebar.show {
+        transform: translateX(0);
+    }
+}
+
+/* Brew Buddy Chat Interface */
+.chat-window {
+    height: 460px;
+    overflow-y: auto;
+    background-color: var(--db-cream);
+    border: 1px solid var(--db-border);
+    border-radius: 10px;
+    padding: 1rem;
+}
+
+.chat-bubble {
+    max-width: 82%;
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.chat-bubble-user {
+    background-color: var(--db-espresso);
+    color: #FFFFFF;
+    margin-left: auto;
+    border-bottom-right-radius: 4px;
+}
+
+.chat-bubble-assistant {
+    background-color: var(--db-surface);
+    color: var(--db-espresso);
+    border: 1px solid var(--db-border);
+    margin-right: auto;
+    border-bottom-left-radius: 4px;
+}
+
+.chat-meta {
+    font-size: 0.74rem;
+    color: var(--db-mocha);
+}
+
+.sample-chip {
+    background-color: var(--db-latte);
+    border: 1px solid var(--db-border);
+    color: var(--db-espresso);
+    border-radius: 999px;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.sample-chip:hover {
+    background-color: var(--db-caramel-soft);
+    border-color: var(--db-caramel);
+}
+

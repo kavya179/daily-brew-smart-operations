@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+
+{% block title %}Support Tickets – Daily Brew{% endblock %}
+{% block page_title %}Customer Support Tickets{% endblock %}
+{% block page_subtitle %}Part C – Latest order lookup, delay/multi-ticket flags &amp; editable suggested replies{% endblock %}
+
+{% block content %}
+<!-- Filter & Search Bar -->
+<div class="db-card p-3 mb-4">
+    <form method="get" action="{% url 'operations:tickets' %}" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label for="ticketSearchInput" class="form-label small fw-semibold mb-1">
+                Search by Ticket ID or Customer Phone
+            </label>
+            <input
+                id="ticketSearchInput"
+                type="text"
+                name="q"
+                value="{{ query }}"
+                class="form-control"
+                placeholder="e.g. TKT-5001 or 9876543210"
+                maxlength="64"
+            >
+        </div>
+
+        <div class="col-md-4">
+            <label for="ticketStatusSelect" class="form-label small fw-semibold mb-1">Ticket Status</label>
+            <select id="ticketStatusSelect" name="status" class="form-select">
+                <option value="Open" {% if status_filter == 'Open' %}selected{% endif %}>Open Tickets</option>
+                <option value="Resolved" {% if status_filter == 'Resolved' %}selected{% endif %}>Resolved Tickets</option>
+                <option value="All" {% if status_filter == 'All' %}selected{% endif %}>All Tickets</option>
+            </select>
+        </div>
+
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-caramel flex-grow-1">
+                <i class="bi bi-funnel me-1"></i>Filter
+            </button>
+            {% if query or status_filter != 'Open' %}
+                <a href="{% url 'operations:tickets' %}" class="btn btn-outline-espresso">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <span class="badge-coffee">{{ total_matching }} ticket{{ total_matching|pluralize }} shown</span>
+    <span class="small text-muted">Suggested replies are generated deterministically (no AI API calls)</span>
+</div>
+
+{% if enriched_tickets %}
+    <div class="d-flex flex-column gap-3">
+        {% for item in enriched_tickets %}
+            {% with t=item.ticket order=item.latest_order %}
+                <div class="db-card">
+                    <div class="db-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="fw-bold">{{ t.ticket_id }}</span>
+                            <span class="badge {% if t.status == 'Open' %}bg-warning-subtle text-warning-emphasis border border-warning-subtle{% else %}bg-success-subtle text-success-emphasis border border-success-subtle{% endif %}">
+                                {{ t.status }}
+                            </span>
+                            <span class="badge bg-light text-dark border">Priority: {{ t.priority }}</span>
+
+                            {% if item.is_delayed_order %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Shipped &gt;7 days ago (Not Delivered)
+                                </span>
+                            {% endif %}
+
+                            {% if item.has_multiple_open_tickets %}
+                                <span class="badge bg-warning-subtle text-dark border border-warning">
+                                    <i class="bi bi-files me-1"></i>Multiple Open Tickets ({{ item.open_ticket_count }})
+                                </span>
+                            {% endif %}
+                        </div>
+
+                        <form method="post" action="{% url 'operations:toggle_ticket_status' t.ticket_id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit" class="btn btn-outline-espresso btn-sm">
+                                {% if t.status == 'Open' %}
+                                    <i class="bi bi-check2-circle me-1"></i>Mark Resolved
+                                {% else %}
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reopen
+                                {% endif %}
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="p-3">
+                        <div class="row g-3">
+                            <!-- Left: Customer Message & Latest Order Context -->
+                            <div class="col-lg-5">
+                                <div class="mb-3">
+                                    <div class="small text-muted mb-1">
+                                        <strong>{{ t.customer_name }}</strong> &middot;
+                                        <a href="{% url 'operations:orders' %}?q={{ t.customer_phone }}" class="text-decoration-none">
+                                            {{ t.customer_phone }}
+                                        </a>
+                                        &middot; {{ t.created_at|date:"d M Y, H:i" }}
+                                    </div>
+                                    <h3 class="h6 fw-bold mb-1">{{ t.subject }}</h3>
+                                    <p class="small mb-0 text-body-secondary">{{ t.message }}</p>
+                                </div>
+
+                                <div class="p-3 rounded border" style="background-color: var(--db-cream);">
+                                    <div class="small fw-bold text-uppercase text-muted mb-2">
+                                        Customer's Latest Order
+                                    </div>
+                                    {% if order %}
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <span class="fw-bold">{{ order.order_id }}</span>
+                                            <span class="badge bg-light text-dark border">{{ order.status }}</span>
+                                        </div>
+                                        <div class="small text-muted mb-1">{{ order.product_summary }}</div>
+                                        <div class="small">
+                                            <strong>Amount:</strong> &#8377;{{ order.total_amount }}
+                                            {% if order.awb_number %}
+                                                &middot; <strong>Courier:</strong> {{ order.courier_name }} (<code>{{ order.awb_number }}</code>)
+                                            {% endif %}
+                                        </div>
+                                        <div class="small text-muted mt-1">
+                                            Created: {{ order.created_at|date:"d M Y" }}
+                                            {% if order.shipped_at %}
+                                                &middot; Shipped: {{ order.shipped_at|date:"d M Y" }}
+                                            {% endif %}
+                                        </div>
+                                    {% else %}
+                                        <div class="small text-danger fw-semibold">
+                                            <i class="bi bi-question-circle me-1"></i>No order found for {{ t.customer_phone }}
+                                        </div>
+                                        <div class="small text-muted">Suggested reply asks the customer for their Order ID or email.</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Right: Editable Suggested Reply & Copy Action -->
+                            <div class="col-lg-7">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label for="replyBox-{{ t.ticket_id }}" class="form-label small fw-bold mb-0">
+                                        Suggested Reply (Editable)
+                                    </label>
+                                    <span id="copyFeedback-{{ t.ticket_id }}" class="small text-success fw-semibold d-none">
+                                        <i class="bi bi-check-lg me-1"></i>Copied to clipboard!
+                                    </span>
+                                </div>
+
+                                <textarea
+                                    id="replyBox-{{ t.ticket_id }}"
+                                    class="form-control mb-2 small"
+                                    rows="7"
+                                    data-original="{{ item.suggested_reply }}"
+                                >{{ item.suggested_reply }}</textarea>
+
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button
+                                        type="button"
+                                        class="btn btn-caramel btn-sm copy-reply-btn"
+                                        data-target="replyBox-{{ t.ticket_id }}"
+                                        data-feedback="copyFeedback-{{ t.ticket_id }}"
+                                    >
+                                        <i class="bi bi-clipboard-check me-1"></i>Copy Reply
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline-espresso btn-sm reset-reply-btn"
+                                        data-target="replyBox-{{ t.ticket_id }}"
+                                    >
+                                        Reset Template
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endwith %}
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    <div class="mt-4">
+        {% include 'includes/pagination.html' with page_obj=page_obj total_matching=total_matching extra_query=extra_query item_label='tickets' %}
+    </div>
+{% else %}
+    <div class="db-card text-center py-5 px-3">
+        <i class="bi bi-check2-all fs-1 text-muted d-block mb-2"></i>
+        <h2 class="h5 fw-bold">No tickets found</h2>
+        <p class="text-muted mb-3">
+            No {{ status_filter|lower }} support tickets match your current filter.
+        </p>
+        <a href="{% url 'operations:tickets' %}" class="btn btn-caramel btn-sm">View Open Tickets</a>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.copy-reply-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const textarea = document.getElementById(btn.dataset.target);
+            const feedback = document.getElementById(btn.dataset.feedback);
+            if (!textarea) return;
+
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(textarea.value);
+                } else {
+                    textarea.select();
+                    document.execCommand('copy');
+                }
+                if (feedback) {
+                    feedback.classList.remove('d-none');
+                    setTimeout(() => feedback.classList.add('d-none'), 2000);
+                }
+            } catch (err) {
+                textarea.select();
+                document.execCommand('copy');
+            }
+        });
+    });
+
+    document.querySelectorAll('.reset-reply-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const textarea = document.getElementById(btn.dataset.target);
+            if (textarea && textarea.dataset.original !== undefined) {
+                textarea.value = textarea.dataset.original;
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

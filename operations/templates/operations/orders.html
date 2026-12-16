@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+
+{% block title %}Order Management – Daily Brew{% endblock %}
+{% block page_title %}Order Management{% endblock %}
+{% block page_subtitle %}Part C – Indexed search by phone, Order ID, or AWB (newest first){% endblock %}
+
+{% block content %}
+<!-- Search & Filter Toolbar -->
+<div class="db-card p-3 mb-4">
+    <form method="get" action="{% url 'operations:orders' %}" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label for="orderSearchInput" class="form-label small fw-semibold mb-1">
+                Search Phone, Order ID, or AWB
+            </label>
+            <input
+                id="orderSearchInput"
+                type="text"
+                name="q"
+                value="{{ query }}"
+                class="form-control"
+                placeholder="e.g. 9876543210, DB-10001, or DLV700000001"
+                maxlength="64"
+            >
+        </div>
+
+        <div class="col-md-3">
+            <label for="orderStatusSelect" class="form-label small fw-semibold mb-1">Order Status</label>
+            <select id="orderStatusSelect" name="status" class="form-select">
+                <option value="">All Statuses</option>
+                {% for val, label in status_choices %}
+                    <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <div class="form-check mb-2">
+                <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="delayedCheck"
+                    name="delayed"
+                    value="1"
+                    {% if delayed_only %}checked{% endif %}
+                >
+                <label class="form-check-label small fw-semibold" for="delayedCheck">
+                    Delayed (&gt;7d)
+                </label>
+            </div>
+        </div>
+
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-caramel flex-grow-1">
+                <i class="bi bi-search me-1"></i>Search
+            </button>
+            {% if query or status_filter or delayed_only %}
+                <a href="{% url 'operations:orders' %}" class="btn btn-outline-espresso" title="Reset filters">
+                    Reset
+                </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+{% if search_error %}
+    <div class="alert alert-danger mb-3" role="alert">
+        <i class="bi bi-exclamation-circle me-2"></i>{{ search_error }}
+    </div>
+{% endif %}
+
+<!-- Results Table Card -->
+<div class="db-card">
+    <div class="db-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>
+            <i class="bi bi-bag-check-fill me-2 text-warning"></i>
+            Matching Orders <span class="badge-coffee ms-1">{{ total_matching }} found</span>
+        </span>
+        <span class="small text-muted">Sorted newest first &middot; Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    </div>
+
+    {% if page_obj.object_list %}
+        <div class="table-responsive">
+            <table class="table db-table table-hover">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Customer &amp; Phone</th>
+                        <th>Items &amp; Amount</th>
+                        <th>Status &amp; Flags</th>
+                        <th>Courier / AWB</th>
+                        <th>Created / Shipped</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in page_obj %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ order.order_id }}</div>
+                                {% if order.city %}
+                                    <div class="small text-muted">{{ order.city }} ({{ order.pincode }})</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="fw-semibold">{{ order.customer_name }}</div>
+                                <a
+                                    href="{% url 'operations:orders' %}?q={{ order.customer_phone }}"
+                                    class="small text-decoration-none"
+                                    title="View all orders for this phone number"
+                                >
+                                    <i class="bi bi-telephone me-1"></i>{{ order.customer_phone }}
+                                </a>
+                            </td>
+                            <td>
+                                <div class="small">{{ order.product_summary }}</div>
+                                <div class="fw-semibold small text-muted">&#8377;{{ order.total_amount }}</div>
+                            </td>
+                            <td>
+                                {% if order.status == 'Packed' %}
+                                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">Packed</span>
+                                {% elif order.status == 'Shipped' %}
+                                    <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">Shipped</span>
+                                {% elif order.status == 'Delivered' %}
+                                    <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">Delivered</span>
+                                {% elif order.status == 'Returned' %}
+                                    <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Returned</span>
+                                {% endif %}
+
+                                {% if order.is_delayed_shipment %}
+                                    <div class="mt-1">
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                            <i class="bi bi-clock-history me-1"></i>Shipped &gt;7d ago
+                                        </span>
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if order.awb_number %}
+                                    <div class="small fw-semibold">{{ order.courier_name }}</div>
+                                    <code class="small">{{ order.awb_number }}</code>
+                                {% else %}
+                                    <span class="text-muted small">Pending dispatch</span>
+                                {% endif %}
+                            </td>
+                            <td class="small">
+                                <div>Created: {{ order.created_at|date:"d M Y, H:i" }}</div>
+                                {% if order.shipped_at %}
+                                    <div class="text-muted">Shipped: {{ order.shipped_at|date:"d M Y" }}</div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Controls -->
+        {% if page_obj.paginator.num_pages > 1 %}
+            <div class="p-3 border-top">
+                {% include 'includes/pagination.html' with page_obj=page_obj total_matching=total_matching extra_query=extra_query item_label='orders' %}
+            </div>
+        {% endif %}
+    {% else %}
+        <!-- Empty State -->
+        <div class="text-center py-5 px-3">
+            <i class="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
+            <h2 class="h5 fw-bold">No matching orders found</h2>
+            <p class="text-muted mb-3">
+                {% if query %}
+                    No orders matched <strong>"{{ query }}"</strong>. Verify the phone number, Order ID, or AWB and try again.
+                {% else %}
+                    There are currently no orders matching the selected filters.
+                {% endif %}
+            </p>
+            <a href="{% url 'operations:orders' %}" class="btn btn-caramel btn-sm">Clear Filters &amp; View All Orders</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,146 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Daily Brew – Smart Operations Platform{% endblock %}</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Custom Coffee-Inspired SaaS Styles -->
+    <link href="{% static 'css/styles.css' %}" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="app-shell d-flex">
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebarBackdrop" class="sidebar-backdrop d-lg-none" aria-hidden="true"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside id="appSidebar" class="app-sidebar d-flex flex-column" aria-label="Primary Navigation">
+            <div class="sidebar-brand d-flex align-items-center justify-content-between">
+                <a href="{% url 'operations:dashboard' %}" class="brand-link d-flex align-items-center gap-2 text-decoration-none">
+                    <span class="brand-mark d-inline-flex align-items-center justify-content-center">
+                        <i class="bi bi-cup-hot-fill"></i>
+                    </span>
+                    <div>
+                        <span class="brand-title d-block">Daily Brew</span>
+                        <span class="brand-subtitle d-block">Smart Operations</span>
+                    </div>
+                </a>
+                <button id="sidebarCloseBtn" class="btn btn-sm btn-link text-light d-lg-none p-1" type="button" aria-label="Close navigation">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav flex-grow-1 px-3 py-3">
+                <div class="nav-section-label">Platform</div>
+                <ul class="nav flex-column gap-1 mb-4">
+                    <li class="nav-item">
+                        <a href="{% url 'operations:dashboard' %}"
+                           class="nav-link sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                            <i class="bi bi-grid-1x2-fill"></i>
+                            <span>Overview</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'assistant:chat' %}"
+                           class="nav-link sidebar-link {% if request.resolver_match.url_name == 'chat' %}active{% endif %}">
+                            <i class="bi bi-chat-dots-fill"></i>
+                            <span>Brew Buddy AI</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'operations:orders' %}"
+                           class="nav-link sidebar-link {% if request.resolver_match.url_name == 'orders' %}active{% endif %}">
+                            <i class="bi bi-bag-check-fill"></i>
+                            <span>Orders</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'operations:tickets' %}"
+                           class="nav-link sidebar-link {% if request.resolver_match.url_name == 'tickets' %}active{% endif %}">
+                            <i class="bi bi-life-preserver"></i>
+                            <span>Support Tickets</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'assistant:eval_results' %}"
+                           class="nav-link sidebar-link {% if request.resolver_match.url_name == 'eval_results' %}active{% endif %}">
+                            <i class="bi bi-bar-chart-line-fill"></i>
+                            <span>Evaluation Results</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer px-3 py-3">
+                <a href="/admin/" class="nav-link sidebar-link sidebar-link-muted">
+                    <i class="bi bi-sliders"></i>
+                    <span>Django Admin</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content Wrapper -->
+        <div class="app-main flex-grow-1 d-flex flex-column min-vh-100">
+            <!-- Top Navigation Bar -->
+            <header class="app-topbar d-flex align-items-center justify-content-between px-3 px-lg-4">
+                <div class="d-flex align-items-center gap-3">
+                    <button id="sidebarToggleBtn" class="btn btn-outline-secondary btn-sm d-lg-none" type="button" aria-label="Open navigation">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <div>
+                        <h1 class="topbar-title mb-0">{% block page_title %}Operations Overview{% endblock %}</h1>
+                        <p class="topbar-subtitle mb-0 d-none d-sm-block">
+                            {% block page_subtitle %}Daily Brew – Smart Operations Platform{% endblock %}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge-coffee d-none d-md-inline-flex align-items-center gap-1">
+                        <i class="bi bi-database-check"></i>
+                        <span>SQLite Active</span>
+                    </span>
+                    <a href="{% url 'assistant:chat' %}" class="btn btn-caramel btn-sm">
+                        <i class="bi bi-stars me-1"></i>Ask Brew Buddy
+                    </a>
+                </div>
+            </header>
+
+            <!-- Flash Messages -->
+            {% if messages %}
+                <div class="container-fluid px-3 px-lg-4 pt-3">
+                    {% for message in messages %}
+                        <div class="alert {% if 'error' in message.tags %}alert-danger{% else %}alert-{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show mb-2" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- Page Body -->
+            <main class="app-content flex-grow-1 p-3 p-lg-4">
+                {% block content %}{% endblock %}
+            </main>
+
+            <!-- Footer -->
+            <footer class="app-footer px-3 px-lg-4 py-3 text-muted small d-flex flex-wrap justify-content-between gap-2">
+                <span>Daily Brew &ndash; Smart Operations Platform</span>
+                <span>Built with Django, Bootstrap 5 &amp; Gemini API</span>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Shared App JS -->
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
